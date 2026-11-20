@@ -1,0 +1,33 @@
+# Dependencias
+node_modules/
+
+# Variables de entorno (con secretos)
+.env
+.env.local
+.env.*.local
+
+# Builds
+dist/
+web-build/
+build/
+.expo/
+
+# Backend
+backend/uploads/
+backend/node_modules/
+
+# Logs y sistema
+*.log
+npm-debug.*
+.DS_Store
+Thumbs.db
+
+# Credenciales de despliegue (locales, NO subir al repo)
+DEPLOY/
+
+# Salida temporal de `eas build:inspect`
+eas-archive/
+
+# Editor
+.vscode/
+.idea/

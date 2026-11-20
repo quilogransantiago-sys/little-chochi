@@ -1,0 +1,21 @@
+# Archivos que NO se suben a EAS Build.
+# EAS CLI lee este archivo desde la raíz del repositorio Git.
+
+# Dependencias y cachés
+node_modules/
+.expo/
+dist/
+web-build/
+.git/
+.DS_Store
+*.log
+npm-debug.*
+
+# Backups comprimidos
+*.zip
+
+# Salida temporal de `eas build:inspect`
+eas-archive/
+
+# Imágenes subidas desde el admin (datos, no código)
+backend/uploads/
