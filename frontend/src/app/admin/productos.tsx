@@ -254,9 +254,10 @@ export default function AdminProductos() {
                       accessibilityRole="button"
                       accessibilityLabel={`Reponer stock de ${p.nombre}`}
                       onPress={() => reponer(p)}
-                      style={styles.iconBtn}
+                      style={({ pressed }) => [styles.reponerBtn, pressed && { opacity: 0.75 }]}
                     >
-                      <Ionicons name="add-circle-outline" size={20} color={colors.success} />
+                      <Ionicons name="add" size={15} color={colors.success} />
+                      <Text style={styles.reponerText}>Reponer +10</Text>
                     </Pressable>
                     <Pressable
                       accessibilityRole="button"
@@ -520,4 +521,15 @@ const createStyles = (colors: any) => StyleSheet.create({
   rowActions: { flexDirection: 'row', gap: spacing.xs },
   rowActionsMobile: { flexDirection: 'column', gap: spacing.xs },
   iconBtn: { padding: 8 },
+  reponerBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.success,
+  },
+  reponerText: { color: colors.success, fontWeight: '700', fontSize: fontSize.xs },
 });

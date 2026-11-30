@@ -34,6 +34,10 @@ export function Navbar() {
   const isMobile = width < 860;
   const styles = useMemo(() => createStyles(colors), [colors]);
 
+  // El admin/editor no necesita el enlace de contacto (no se consulta a sí mismo).
+  const esAdmin = usuario?.rol === 'admin' || usuario?.rol === 'editor';
+  const links = esAdmin ? NAV_LINKS.filter((l) => l.href !== '/contacto') : NAV_LINKS;
+
   const close = () => setOpen(false);
 
   const themeToggle = (
@@ -130,7 +134,7 @@ export function Navbar() {
         ) : (
           <>
             <View style={styles.navLinks}>
-              {NAV_LINKS.map((link) => (
+              {links.map((link) => (
                 <Link key={link.href} href={link.href} asChild>
                   <Pressable style={styles.navItem}>
                     <Text
@@ -156,7 +160,7 @@ export function Navbar() {
 
       {isMobile && open ? (
         <View style={styles.mobileMenu}>
-          {NAV_LINKS.map((link) => (
+          {links.map((link) => (
             <Link key={link.href} href={link.href} asChild onPress={close}>
               <Pressable style={styles.mobileItem}>
                 <Text

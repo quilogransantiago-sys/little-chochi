@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, Text, View, Pressable, StyleSheet, Modal } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Badge } from '@/components/ui/Badge';
+import { Input } from '@/components/ui/Input';
 import { Loading, EmptyState, ErrorBanner } from '@/components/ui/Feedback';
 import { spacing, fontSize, radius, maxContentWidth } from '@/styles/theme';
 import { useTheme } from '@/context/ThemeContext';
@@ -15,9 +16,31 @@ export default function AdminPedidos() {
   const [error, setError] = useState<string | null>(null);
   const [detalle, setDetalle] = useState<Pedido | null>(null);
   const [cargandoDetalle, setCargandoDetalle] = useState(false);
+  const [busqueda, setBusqueda] = useState('');
+  const [filtroEstado, setFiltroEstado] = useState('todos');
 
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
+
+  const filtrados = useMemo(() => {
+    const q = busqueda.trim().toLowerCase();
+    return pedidos.filter((p) => {
+      const coincide =
+        !q ||
+        String(p.id).includes(q) ||
+        (p.usuario || '').toLowerCase().includes(q) ||
+        (p.usuario_email || '').toLowerCase().includes(q);
+      const estadoOk = filtroEstado === 'todos' || p.estado === filtroEstado;
+      return coincide && estadoOk;
+    });
+  }, [pedidos, busqueda, filtroEstado]);
+
+  const totalRecaudado = useMemo(
+    () => pedidos.reduce((s, p) => s + Number(p.total || 0), 0),
+    [pedidos],
+  );
+
+  const estados = useMemo(() => ['todos', ...Array.from(new Set(pedidos.map((p) => p.estado)))], [pedidos]);
 
   useEffect(() => {
     let active = true;
@@ -60,6 +83,20 @@ export default function AdminPedidos() {
             <Text style={styles.title}>Pedidos</Text>
           </View>
 
+          {!cargando && pedidos.length > 0 ? (
+            <View style={styles.summary}>
+              <View style={styles.summaryItem}>
+                <Text style={styles.summaryValue}>{pedidos.length}</Text>
+                <Text style={styles.summaryLabel}>Pedidos</Text>
+              </View>
+              <View style={styles.summaryDivider} />
+              <View style={styles.summaryItem}>
+                <Text style={styles.summaryValue}>{formatPrice(totalRecaudado)}</Text>
+                <Text style={styles.summaryLabel}>Recaudado</Text>
+              </View>
+            </View>
+          ) : null}
+
           {error ? <ErrorBanner mensaje={error} /> : null}
 
           {cargando ? (
@@ -67,30 +104,60 @@ export default function AdminPedidos() {
           ) : pedidos.length === 0 ? (
             <EmptyState title="No hay pedidos" mensaje="Cuando haya compras, las vas a ver acá." icon="bag-handle-outline" />
           ) : (
-            <View style={styles.list}>
-              {pedidos.map((p) => (
-                <Pressable
-                  key={p.id}
-                  accessibilityRole="button"
-                  onPress={() => abrirDetalle(p.id)}
-                  style={({ pressed }) => [styles.row, pressed && styles.pressed]}
-                >
-                  <View style={styles.rowIcon}>
-                    <Ionicons name="bag-outline" size={22} color={colors.primary} />
-                  </View>
-                  <View style={styles.rowInfo}>
-                    <Text style={styles.rowTitle}>Pedido #{p.id}</Text>
-                    <Text style={styles.rowMeta}>
-                      {p.usuario} · {p.cant_items} producto(s) · {formatDate(p.creado_en)}
-                    </Text>
-                  </View>
-                  <View style={styles.rowRight}>
-                    <Text style={styles.rowTotal}>{formatPrice(p.total)}</Text>
-                    <Badge text={p.estado} color={colors.success} bg={colors.successSoft} />
-                  </View>
-                </Pressable>
-              ))}
-            </View>
+            <>
+              <Input
+                value={busqueda}
+                onChangeText={setBusqueda}
+                placeholder="Buscar por #pedido o cliente…"
+                containerStyle={styles.searchInput}
+              />
+
+              {estados.length > 1 ? (
+                <View style={styles.filters}>
+                  {estados.map((e) => (
+                    <Pressable
+                      key={e}
+                      accessibilityRole="button"
+                      onPress={() => setFiltroEstado(e)}
+                      style={[styles.filterChip, filtroEstado === e && styles.filterChipActive]}
+                    >
+                      <Text style={[styles.filterText, filtroEstado === e && styles.filterTextActive]}>
+                        {e === 'todos' ? 'Todos' : e}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              ) : null}
+
+              {filtrados.length === 0 ? (
+                <EmptyState title="Sin resultados" mensaje="Ningún pedido coincide con tu búsqueda." icon="search-outline" />
+              ) : (
+                <View style={styles.list}>
+                  {filtrados.map((p) => (
+                    <Pressable
+                      key={p.id}
+                      accessibilityRole="button"
+                      onPress={() => abrirDetalle(p.id)}
+                      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+                    >
+                      <View style={styles.rowIcon}>
+                        <Ionicons name="bag-outline" size={22} color={colors.primary} />
+                      </View>
+                      <View style={styles.rowInfo}>
+                        <Text style={styles.rowTitle}>Pedido #{p.id}</Text>
+                        <Text style={styles.rowMeta}>
+                          {p.usuario} · {p.cant_items} producto(s) · {formatDate(p.creado_en)}
+                        </Text>
+                      </View>
+                      <View style={styles.rowRight}>
+                        <Text style={styles.rowTotal}>{formatPrice(p.total)}</Text>
+                        <Badge text={p.estado} color={colors.success} bg={colors.successSoft} />
+                      </View>
+                    </Pressable>
+                  ))}
+                </View>
+              )}
+            </>
           )}
         </View>
       </ScrollView>
@@ -158,6 +225,34 @@ const createStyles = (colors: any) =>
     },
     header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.sm },
     title: { fontSize: fontSize.xxl, fontWeight: '800', color: colors.text },
+    summary: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.lg,
+      backgroundColor: colors.surface,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: colors.border,
+      padding: spacing.lg,
+    },
+    summaryItem: { gap: 2 },
+    summaryValue: { fontSize: fontSize.xl, fontWeight: '800', color: colors.primaryDark },
+    summaryLabel: { fontSize: fontSize.xs, color: colors.textMuted },
+    summaryDivider: { width: 1, alignSelf: 'stretch', backgroundColor: colors.border },
+    searchInput: { marginBottom: 0 },
+    filters: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
+    filterChip: {
+      paddingHorizontal: 14,
+      paddingVertical: 8,
+      borderRadius: radius.pill,
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.surface,
+      textTransform: 'capitalize',
+    },
+    filterChipActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+    filterText: { color: colors.textMuted, fontWeight: '600', fontSize: fontSize.sm },
+    filterTextActive: { color: colors.textOnPrimary },
     list: { gap: spacing.sm },
     row: {
       flexDirection: 'row',
