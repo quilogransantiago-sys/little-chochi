@@ -11,6 +11,7 @@ import categoriesRoutes from './routes/categories.routes.js';
 import usersRoutes from './routes/users.routes.js';
 import contactRoutes from './routes/contact.routes.js';
 import uploadsRoutes from './routes/uploads.routes.js';
+import ordersRoutes from './routes/orders.routes.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -47,6 +48,7 @@ export function createApp() {
   app.use('/api/users', usersRoutes);
   app.use('/api/contact', contactRoutes);
   app.use('/api/uploads', uploadsRoutes);
+  app.use('/api/orders', ordersRoutes);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

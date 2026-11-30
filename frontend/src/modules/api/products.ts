@@ -11,6 +11,7 @@ export interface ProductInput {
   nombre: string;
   descripcion?: string;
   precio: number;
+  stock?: number;
   imagen_url?: string;
   disponible: boolean;
   es_ejemplo: boolean;
@@ -37,6 +38,10 @@ export const productsApi = {
 
   update(id: number | string, input: ProductInput) {
     return api.put<{ ok: boolean; data: Producto }>(`/products/${id}`, input);
+  },
+
+  restock(id: number | string, stock: number) {
+    return api.patch<{ ok: boolean; data: Producto }>(`/products/stock/${id}`, { stock });
   },
 
   remove(id: number | string) {

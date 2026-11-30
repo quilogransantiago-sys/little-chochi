@@ -9,6 +9,7 @@ import {
   createProduct,
   updateProduct,
   deleteProduct,
+  restockProduct,
 } from '../controllers/products.controller.js';
 import { productSchema } from '../utilidades/validators.js';
 
@@ -21,6 +22,7 @@ router.get('/:id', asyncHandler(getProduct));
 // Requieren autenticación y rol admin/editor
 router.post('/', requireAuth, requireRole('admin', 'editor'), validate(productSchema), asyncHandler(createProduct));
 router.put('/:id', requireAuth, requireRole('admin', 'editor'), validate(productSchema), asyncHandler(updateProduct));
+router.patch('/stock/:id', requireAuth, requireRole('admin', 'editor'), asyncHandler(restockProduct));
 router.delete('/:id', requireAuth, requireRole('admin', 'editor'), asyncHandler(deleteProduct));
 
 export default router;

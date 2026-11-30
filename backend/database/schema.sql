@@ -75,6 +75,7 @@ CREATE TABLE IF NOT EXISTS productos (
   nombre       VARCHAR(150)    NOT NULL,
   descripcion  TEXT            NULL,
   precio       DECIMAL(12, 2)  NOT NULL,
+  stock        INT UNSIGNED    NOT NULL DEFAULT 0,
   imagen_url   VARCHAR(500)    NULL,
   disponible   TINYINT(1)      NOT NULL DEFAULT 1,
   es_ejemplo   TINYINT(1)      NOT NULL DEFAULT 0,
@@ -105,19 +106,59 @@ CREATE TABLE IF NOT EXISTS refresh_tokens (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- -------------------------------------------------------------
--- Mensajes de contacto
+-- Mensajes de contacto / consultas
 -- -------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS mensajes_contacto (
   id          INT UNSIGNED  NOT NULL AUTO_INCREMENT,
   nombre      VARCHAR(100)  NOT NULL,
   email       VARCHAR(190)  NOT NULL,
+  asunto      VARCHAR(200)  NOT NULL,
   mensaje     TEXT          NOT NULL,
+  estado      VARCHAR(20)   NOT NULL DEFAULT 'nueva',
   producto_id INT UNSIGNED  NULL,
+  usuario_id  INT UNSIGNED  NULL,
   creado_en   TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   KEY idx_contacto_producto (producto_id),
+  KEY idx_contacto_usuario (usuario_id),
+  KEY idx_contacto_estado (estado),
   CONSTRAINT fk_contacto_producto FOREIGN KEY (producto_id)
-    REFERENCES productos (id) ON DELETE SET NULL
+    REFERENCES productos (id) ON DELETE SET NULL,
+  CONSTRAINT fk_contacto_usuario FOREIGN KEY (usuario_id)
+    REFERENCES usuarios (id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- -------------------------------------------------------------
+-- Pedidos (compra simulada)
+-- -------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS pedidos (
+  id         INT UNSIGNED   NOT NULL AUTO_INCREMENT,
+  usuario_id INT UNSIGNED   NOT NULL,
+  total      DECIMAL(12, 2) NOT NULL DEFAULT 0,
+  estado     VARCHAR(20)    NOT NULL DEFAULT 'confirmado',
+  creado_en  TIMESTAMP      NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_pedidos_usuario (usuario_id),
+  CONSTRAINT fk_pedido_usuario FOREIGN KEY (usuario_id)
+    REFERENCES usuarios (id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- -------------------------------------------------------------
+-- Ítems de cada pedido
+-- -------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS pedido_items (
+  id              INT UNSIGNED   NOT NULL AUTO_INCREMENT,
+  pedido_id       INT UNSIGNED   NOT NULL,
+  producto_id     INT UNSIGNED   NOT NULL,
+  cantidad        INT UNSIGNED   NOT NULL DEFAULT 1,
+  precio_unitario DECIMAL(12, 2) NOT NULL,
+  PRIMARY KEY (id),
+  KEY idx_items_pedido (pedido_id),
+  KEY idx_items_producto (producto_id),
+  CONSTRAINT fk_item_pedido FOREIGN KEY (pedido_id)
+    REFERENCES pedidos (id) ON DELETE CASCADE,
+  CONSTRAINT fk_item_producto FOREIGN KEY (producto_id)
+    REFERENCES productos (id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- -------------------------------------------------------------

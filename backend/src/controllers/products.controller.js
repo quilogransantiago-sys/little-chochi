@@ -2,7 +2,7 @@ import { pool } from '../database.js';
 import { httpError } from '../middleware/errors.js';
 
 const SELECT_BASE = `
-  SELECT p.id, p.nombre, p.descripcion, p.precio, p.imagen_url,
+  SELECT p.id, p.nombre, p.descripcion, p.precio, p.stock, p.imagen_url,
          p.disponible, p.es_ejemplo, p.creado_en, p.actualizado_en,
          c.id AS categoria_id, c.nombre AS categoria, c.slug AS categoria_slug
     FROM productos p
@@ -14,6 +14,7 @@ function toPublicProduct(row) {
     nombre: row.nombre,
     descripcion: row.descripcion,
     precio: Number(row.precio),
+    stock: Number(row.stock),
     imagen_url: row.imagen_url,
     disponible: Boolean(row.disponible),
     es_ejemplo: Boolean(row.es_ejemplo),
@@ -73,7 +74,7 @@ export async function getProduct(req, res, next) {
 
 export async function createProduct(req, res, next) {
   try {
-    const { nombre, descripcion, precio, imagen_url, disponible, es_ejemplo, categoria_id } =
+    const { nombre, descripcion, precio, stock, imagen_url, disponible, es_ejemplo, categoria_id } =
       req.body;
 
     const [catRows] = await pool.query('SELECT id FROM categorias WHERE id = ?', [
@@ -85,12 +86,13 @@ export async function createProduct(req, res, next) {
 
     const [result] = await pool.query(
       `INSERT INTO productos
-         (nombre, descripcion, precio, imagen_url, disponible, es_ejemplo, categoria_id)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+         (nombre, descripcion, precio, stock, imagen_url, disponible, es_ejemplo, categoria_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         nombre,
         descripcion ?? null,
         precio,
+        stock ?? 0,
         imagen_url ?? null,
         disponible ? 1 : 0,
         es_ejemplo ? 1 : 0,
@@ -109,7 +111,7 @@ export async function createProduct(req, res, next) {
 
 export async function updateProduct(req, res, next) {
   try {
-    const { nombre, descripcion, precio, imagen_url, disponible, es_ejemplo, categoria_id } =
+    const { nombre, descripcion, precio, stock, imagen_url, disponible, es_ejemplo, categoria_id } =
       req.body;
 
     const [catRows] = await pool.query('SELECT id FROM categorias WHERE id = ?', [
@@ -121,13 +123,14 @@ export async function updateProduct(req, res, next) {
 
     const [result] = await pool.query(
       `UPDATE productos
-          SET nombre = ?, descripcion = ?, precio = ?, imagen_url = ?,
+          SET nombre = ?, descripcion = ?, precio = ?, stock = ?, imagen_url = ?,
               disponible = ?, es_ejemplo = ?, categoria_id = ?
         WHERE id = ?`,
       [
         nombre,
         descripcion ?? null,
         precio,
+        stock ?? 0,
         imagen_url ?? null,
         disponible ? 1 : 0,
         es_ejemplo ? 1 : 0,
@@ -136,6 +139,32 @@ export async function updateProduct(req, res, next) {
       ],
     );
 
+    if (result.affectedRows === 0) {
+      throw httpError(404, 'Producto no encontrado');
+    }
+
+    const [rows] = await pool.query(`${SELECT_BASE} WHERE p.id = ?`, [
+      req.params.id,
+    ]);
+    res.json({ ok: true, data: toPublicProduct(rows[0]) });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/** Repone (o ajusta) el stock de un producto. */
+export async function restockProduct(req, res, next) {
+  try {
+    const { stock } = req.body;
+    const nuevoStock = Number(stock);
+    if (!Number.isInteger(nuevoStock) || nuevoStock < 0) {
+      throw httpError(400, 'El stock debe ser un número entero mayor o igual a 0');
+    }
+
+    const [result] = await pool.query(
+      'UPDATE productos SET stock = ? WHERE id = ?',
+      [nuevoStock, req.params.id],
+    );
     if (result.affectedRows === 0) {
       throw httpError(404, 'Producto no encontrado');
     }

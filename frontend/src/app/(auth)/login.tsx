@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ScrollView, Text, View, Pressable, StyleSheet, Platform } from 'react-native';
+import { ScrollView, Text, View, Pressable, StyleSheet, Platform, KeyboardAvoidingView } from 'react-native';
 import { Link, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as AuthSession from 'expo-auth-session';
@@ -54,7 +54,7 @@ export default function LoginScreen() {
       setInfo(null);
       try {
         await socialLogin(token);
-        router.replace('/cuenta');
+        router.replace('/');
       } catch (e: any) {
         setError(e?.message || 'No se pudo iniciar sesión con Google');
       }
@@ -87,7 +87,7 @@ export default function LoginScreen() {
     setCargando(true);
     try {
       await login(email.trim(), password);
-      router.replace('/cuenta');
+      router.replace('/');
     } catch (e: any) {
       setError(e?.message || 'No se pudo iniciar sesión');
     } finally {
@@ -127,8 +127,9 @@ export default function LoginScreen() {
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.container}>
-      <View style={styles.card}>
+    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+        <View style={styles.card}>
         <View style={styles.header}>
           <Logo size={64} />
           <Text style={styles.title}>Iniciar sesión</Text>
@@ -189,12 +190,14 @@ export default function LoginScreen() {
           </Link>
         </Text>
       </View>
-    </ScrollView>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 
 const createStyles = (colors: any) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
+  scroll: { flex: 1 },
   container: { flexGrow: 1, justifyContent: 'center', padding: spacing.lg },
   card: {
     width: '100%',

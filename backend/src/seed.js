@@ -19,6 +19,7 @@ const DEMO_PRODUCTS = [
     descripcion:
       'Babero reversible de algodón peinado, con broche ajustable y estampado a mano. Producto de ejemplo.',
     precio: 4500,
+    stock: 12,
     categoria: 'accesorios',
     imagen: 'https://picsum.photos/seed/chochi-babero/600/600',
   },
@@ -27,6 +28,7 @@ const DEMO_PRODUCTS = [
     descripcion:
       'Manta suave tejida a mano en tonos pastel, ideal para cuna o cochecito. Producto de ejemplo.',
     precio: 18500,
+    stock: 5,
     categoria: 'ropa-de-bebe',
     imagen: 'https://picsum.photos/seed/chochi-manta/600/600',
   },
@@ -35,6 +37,7 @@ const DEMO_PRODUCTS = [
     descripcion:
       'Sonajero de algodón orgánico con relleno hipoalergénico. Producto de ejemplo.',
     precio: 6200,
+    stock: 9,
     categoria: 'juguetes',
     imagen: 'https://picsum.photos/seed/chochi-sonajero/600/600',
   },
@@ -43,6 +46,7 @@ const DEMO_PRODUCTS = [
     descripcion:
       'Guirnalda de tela para decorar el cuarto del bebé, con banderines lavables. Producto de ejemplo.',
     precio: 3900,
+    stock: 15,
     categoria: 'decoracion',
     imagen: 'https://picsum.photos/seed/chochi-guirnalda/600/600',
   },
@@ -51,6 +55,7 @@ const DEMO_PRODUCTS = [
     descripcion:
       'Gorrito de lana merino extra suave para recién nacidos. Producto de ejemplo.',
     precio: 5300,
+    stock: 7,
     categoria: 'ropa-de-bebe',
     imagen: 'https://picsum.photos/seed/chochi-gorrito/600/600',
   },
@@ -59,6 +64,7 @@ const DEMO_PRODUCTS = [
     descripcion:
       'Cojín con forma de nube para acompañar la lactancia y el descanso. Producto de ejemplo.',
     precio: 12400,
+    stock: 0,
     categoria: 'decoracion',
     imagen: 'https://picsum.photos/seed/chochi-nube/600/600',
   },
@@ -90,9 +96,9 @@ async function seed() {
     if (rows.length === 0) {
       await pool.query(
         `INSERT INTO productos
-           (nombre, descripcion, precio, imagen_url, disponible, es_ejemplo, categoria_id)
-         VALUES (?, ?, ?, ?, 1, 1, (SELECT id FROM categorias WHERE slug = ?))`,
-        [product.nombre, product.descripcion, product.precio, product.imagen, product.categoria],
+           (nombre, descripcion, precio, stock, imagen_url, disponible, es_ejemplo, categoria_id)
+         VALUES (?, ?, ?, ?, ?, 1, 1, (SELECT id FROM categorias WHERE slug = ?))`,
+        [product.nombre, product.descripcion, product.precio, product.stock ?? 8, product.imagen, product.categoria],
       );
       console.log(`✔ Producto de ejemplo creado: ${product.nombre}`);
     }

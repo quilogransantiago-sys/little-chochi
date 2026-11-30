@@ -2,9 +2,11 @@ import { useMemo, useState } from 'react';
 import { Pressable, Text, View, StyleSheet, useWindowDimensions } from 'react-native';
 import { Link, usePathname } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Logo } from './Logo';
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
+import { useCart } from '@/context/CartContext';
 import { spacing, fontSize, radius, type lightColors } from '@/styles/theme';
 
 const NAV_LINKS = [
@@ -21,8 +23,10 @@ function isActive(pathname: string, href: string) {
 export function Navbar() {
   const { usuario, logout } = useAuth();
   const { colors, mode, toggle } = useTheme();
+  const { totalCantidad } = useCart();
   const pathname = usePathname();
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
   const isMobile = width < 860;
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -38,6 +42,19 @@ export function Navbar() {
     >
       <Ionicons name={mode === 'dark' ? 'sunny-outline' : 'moon-outline'} size={20} color={colors.text} />
     </Pressable>
+  );
+
+  const cartLink = (
+    <Link href="/carrito" asChild onPress={close}>
+      <Pressable accessibilityRole="button" accessibilityLabel="Mi carrito" style={styles.cartLink}>
+        <Ionicons name="cart-outline" size={22} color={colors.text} />
+        {totalCantidad > 0 ? (
+          <View style={styles.cartBadge}>
+            <Text style={styles.cartBadgeText}>{totalCantidad > 99 ? '99+' : totalCantidad}</Text>
+          </View>
+        ) : null}
+      </Pressable>
+    </Link>
   );
 
   const accountActions = usuario ? (
@@ -85,7 +102,7 @@ export function Navbar() {
   );
 
   return (
-    <View style={styles.header}>
+    <View style={[styles.header, { paddingTop: insets.top }]}>
       <View style={styles.inner}>
         <Link href="/" asChild onPress={close}>
           <Pressable accessibilityRole="link" style={styles.brand}>
@@ -96,6 +113,7 @@ export function Navbar() {
 
         {isMobile ? (
           <View style={styles.mobileRight}>
+            {cartLink}
             {themeToggle}
             <Pressable
               accessibilityRole="button"
@@ -125,6 +143,7 @@ export function Navbar() {
               ))}
             </View>
             <View style={styles.account}>
+              {cartLink}
               {themeToggle}
               {accountActions}
             </View>
@@ -278,6 +297,34 @@ const createStyles = (colors: typeof lightColors) =>
       borderWidth: 1,
       borderColor: colors.border,
       backgroundColor: colors.background,
+    },
+    cartLink: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 1,
+      borderColor: colors.border,
+      backgroundColor: colors.background,
+      position: 'relative',
+    },
+    cartBadge: {
+      position: 'absolute',
+      top: -4,
+      right: -4,
+      minWidth: 18,
+      height: 18,
+      borderRadius: 9,
+      backgroundColor: colors.secondary,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: 4,
+    },
+    cartBadgeText: {
+      color: colors.textOnPrimary,
+      fontSize: 10,
+      fontWeight: '800',
     },
     mobileRight: {
       flexDirection: 'row',

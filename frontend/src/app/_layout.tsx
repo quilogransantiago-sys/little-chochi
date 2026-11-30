@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as WebBrowser from 'expo-web-browser';
 import { AuthProvider, useAuth } from '@/context/AuthContext';
 import { ThemeProvider, useTheme } from '@/context/ThemeContext';
+import { CartProvider } from '@/context/CartContext';
 import { LoadingScreen } from '@/components/LoadingScreen';
 
 // Necesario en web para cerrar la ventana emergente del login social (Google/Facebook/GitHub).
@@ -41,7 +42,9 @@ export default function RootLayout() {
   return (
     <ThemeProvider>
       <AuthProvider>
-        <RootNavigator />
+        <CartProvider>
+          <RootNavigator />
+        </CartProvider>
       </AuthProvider>
     </ThemeProvider>
   );

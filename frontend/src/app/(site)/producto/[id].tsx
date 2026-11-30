@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/Button';
 import { Loading, ErrorBanner } from '@/components/ui/Feedback';
 import { spacing, fontSize, radius, maxContentWidth } from '@/styles/theme';
 import { useTheme } from '@/context/ThemeContext';
+import { useCart } from '@/context/CartContext';
 import { productsApi } from '@/modules/api/products';
 import { formatPrice } from '@/modules/format';
 import type { Producto } from '@/modules/types';
@@ -41,6 +42,7 @@ export default function ProductoDetalleScreen() {
   }, [id]);
 
   const { colors } = useTheme();
+  const { add } = useCart();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   if (cargando) {
@@ -60,6 +62,19 @@ export default function ProductoDetalleScreen() {
     );
   }
 
+  const sinStock = !producto.disponible || producto.stock < 1;
+
+  function agregarAlCarrito() {
+    if (!producto) return;
+    add(producto, 1);
+  }
+
+  function comprarAhora() {
+    if (!producto) return;
+    add(producto, 1);
+    router.push('/carrito');
+  }
+
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.container}>
       <View style={styles.inner}>
@@ -74,7 +89,7 @@ export default function ProductoDetalleScreen() {
           <View style={styles.details}>
             <View style={styles.badges}>
               <Badge text={producto.categoria} />
-              {!producto.disponible ? (
+              {sinStock ? (
                 <Badge text="Sin stock" color={colors.danger} bg={colors.dangerSoft} />
               ) : (
                 <Badge text="Disponible" color={colors.success} bg={colors.successSoft} />
@@ -83,20 +98,45 @@ export default function ProductoDetalleScreen() {
             </View>
 
             <Text style={styles.name}>{producto.nombre}</Text>
-            <Text style={styles.price}>{formatPrice(producto.precio)}</Text>
+
+            {sinStock ? (
+              <Text style={styles.sinStockText}>Sin stock por el momento</Text>
+            ) : (
+              <>
+                <Text style={styles.price}>{formatPrice(producto.precio)}</Text>
+                <Text style={styles.stockText}>Stock disponible: {producto.stock}</Text>
+              </>
+            )}
 
             {producto.descripcion ? (
               <Text style={styles.description}>{producto.descripcion}</Text>
             ) : null}
 
+            <View style={styles.actions}>
+              <Button
+                title="Agregar al carrito"
+                icon="cart-outline"
+                variant="outline"
+                disabled={sinStock}
+                onPress={agregarAlCarrito}
+              />
+              <Button
+                title="Comprar ahora"
+                icon="bag-check-outline"
+                disabled={sinStock}
+                onPress={comprarAhora}
+              />
+            </View>
+
             <View style={styles.contactBox}>
               <Text style={styles.contactText}>
-                ¿Te gustó esta pieza? Escribinos y coordinamos la compra.
+                ¿Tenés dudas? Consultanos por este producto y te respondemos.
               </Text>
               <Link href={`/contacto?producto=${producto.id}`} asChild>
                 <Button
                   title="Consultar por este producto"
                   icon="chatbubble-ellipses-outline"
+                  variant="ghost"
                   style={styles.contactButton}
                 />
               </Link>
@@ -180,6 +220,21 @@ const createStyles = (colors: any) => StyleSheet.create({
     fontSize: fontSize.xl,
     fontWeight: '800',
     color: colors.primaryDark,
+  },
+  sinStockText: {
+    fontSize: fontSize.lg,
+    fontWeight: '800',
+    color: colors.danger,
+  },
+  stockText: {
+    fontSize: fontSize.sm,
+    color: colors.textMuted,
+  },
+  actions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+    marginTop: spacing.xs,
   },
   description: {
     fontSize: fontSize.md,

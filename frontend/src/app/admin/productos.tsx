@@ -28,6 +28,7 @@ interface FormState {
   nombre: string;
   descripcion: string;
   precio: string;
+  stock: string;
   categoria_id: number | null;
   imagen_url: string;
   disponible: boolean;
@@ -38,6 +39,7 @@ const emptyForm: FormState = {
   nombre: '',
   descripcion: '',
   precio: '',
+  stock: '10',
   categoria_id: null,
   imagen_url: '',
   disponible: true,
@@ -99,6 +101,7 @@ export default function AdminProductos() {
       nombre: p.nombre,
       descripcion: p.descripcion ?? '',
       precio: String(p.precio),
+      stock: String(p.stock),
       categoria_id: p.categoria_id,
       imagen_url: p.imagen_url ?? '',
       disponible: p.disponible,
@@ -165,6 +168,7 @@ export default function AdminProductos() {
       nombre: form.nombre.trim(),
       descripcion: form.descripcion.trim() || undefined,
       precio,
+      stock: Number(form.stock) || 0,
       categoria_id: form.categoria_id,
       imagen_url: form.imagen_url.trim() || undefined,
       disponible: form.disponible,
@@ -205,6 +209,16 @@ export default function AdminProductos() {
     }
   }
 
+  async function reponer(p: Producto) {
+    setError(null);
+    try {
+      const res = await productsApi.restock(p.id, p.stock + 10);
+      setProductos((prev) => prev.map((x) => (x.id === p.id ? res.data : x)));
+    } catch (e: any) {
+      setError(e?.message || 'No se pudo reponer el stock');
+    }
+  }
+
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.container}>
@@ -228,14 +242,22 @@ export default function AdminProductos() {
                   <View style={styles.rowInfo}>
                     <Text style={styles.rowName}>{p.nombre}</Text>
                     <Text style={styles.rowMeta}>
-                      {p.categoria} · {formatPrice(p.precio)}
+                      {p.categoria} · {formatPrice(p.precio)} · Stock: {p.stock}
                     </Text>
                     <View style={styles.rowBadges}>
-                      {!p.disponible ? <Badge text="Sin stock" color={colors.danger} bg={colors.dangerSoft} /> : null}
+                      {!p.disponible || p.stock < 1 ? <Badge text="Sin stock" color={colors.danger} bg={colors.dangerSoft} /> : null}
                       {p.es_ejemplo ? <Badge text="Ejemplo" color={colors.warning} bg={colors.warningSoft} /> : null}
                     </View>
                   </View>
                   <View style={[styles.rowActions, isMobile && styles.rowActionsMobile]}>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Reponer stock de ${p.nombre}`}
+                      onPress={() => reponer(p)}
+                      style={styles.iconBtn}
+                    >
+                      <Ionicons name="add-circle-outline" size={20} color={colors.success} />
+                    </Pressable>
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={`Editar ${p.nombre}`}
@@ -291,6 +313,14 @@ export default function AdminProductos() {
                   containerStyle={styles.precioInput}
                 />
               </View>
+
+              <Input
+                label="Stock disponible"
+                value={form.stock}
+                onChangeText={(v) => setForm((f) => ({ ...f, stock: v.replace(/[^0-9]/g, '') }))}
+                placeholder="10"
+                keyboardType="number-pad"
+              />
 
               <Input
                 label="Descripción"

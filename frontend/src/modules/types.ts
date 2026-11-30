@@ -24,6 +24,7 @@ export interface Producto {
   nombre: string;
   descripcion?: string | null;
   precio: number;
+  stock: number;
   imagen_url?: string | null;
   disponible: boolean;
   es_ejemplo: boolean;
@@ -32,6 +33,42 @@ export interface Producto {
   categoria_id: number;
   categoria: string;
   categoria_slug: string;
+}
+
+export interface PedidoItem {
+  id: number;
+  cantidad: number;
+  precio_unitario: number;
+  producto_id?: number;
+  producto?: string;
+}
+
+export interface Pedido {
+  id: number;
+  total: number;
+  estado: string;
+  creado_en: string;
+  usuario_id?: number;
+  usuario?: string;
+  usuario_email?: string;
+  cant_items?: number;
+  cant_unidades?: number;
+  items?: PedidoItem[];
+}
+
+export interface MensajeContacto {
+  id: number;
+  nombre: string;
+  email: string;
+  asunto: string;
+  mensaje: string;
+  estado: 'nueva' | 'respondida';
+  creado_en: string;
+  producto_id?: number | null;
+  producto?: string | null;
+  usuario_id?: number | null;
+  usuario?: string | null;
+  usuario_email?: string | null;
 }
 
 export interface AuthResponse {

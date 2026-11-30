@@ -23,6 +23,8 @@ export default function AdminLayout() {
   const links = [
     { href: '/admin' as const, label: 'Resumen', icon: 'speedometer-outline' as const },
     { href: '/admin/productos' as const, label: 'Productos', icon: 'grid-outline' as const },
+    { href: '/admin/pedidos' as const, label: 'Pedidos', icon: 'bag-handle-outline' as const },
+    { href: '/admin/consultas' as const, label: 'Consultas', icon: 'chatbubbles-outline' as const },
     ...(usuario.rol === 'admin'
       ? [{ href: '/admin/usuarios' as const, label: 'Usuarios', icon: 'people-outline' as const }]
       : []),

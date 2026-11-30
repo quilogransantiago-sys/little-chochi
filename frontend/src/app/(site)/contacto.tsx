@@ -16,8 +16,9 @@ export default function ContactoScreen() {
   const { producto } = useLocalSearchParams<{ producto?: string }>();
   const [nombre, setNombre] = useState('');
   const [email, setEmail] = useState('');
+  const [asunto, setAsunto] = useState('');
   const [mensaje, setMensaje] = useState('');
-  const [errors, setErrors] = useState<{ nombre?: string; email?: string; mensaje?: string }>({});
+  const [errors, setErrors] = useState<{ nombre?: string; email?: string; asunto?: string; mensaje?: string }>({});
   const [enviando, setEnviando] = useState(false);
   const [enviado, setEnviado] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -29,6 +30,7 @@ export default function ContactoScreen() {
     const next: typeof errors = {};
     if (nombre.trim().length < 2) next.nombre = 'Ingresá tu nombre';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) next.email = 'Ingresá un email válido';
+    if (asunto.trim().length < 3) next.asunto = 'El asunto debe tener al menos 3 caracteres';
     if (mensaje.trim().length < 5) next.mensaje = 'El mensaje debe tener al menos 5 caracteres';
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -42,12 +44,14 @@ export default function ContactoScreen() {
       await contactApi.send({
         nombre: nombre.trim(),
         email: email.trim(),
+        asunto: asunto.trim(),
         mensaje: mensaje.trim(),
         producto_id: producto ? Number(producto) : undefined,
       });
       setEnviado(true);
       setNombre('');
       setEmail('');
+      setAsunto('');
       setMensaje('');
     } catch (e: any) {
       setError(e?.message || 'No se pudo enviar el mensaje. Intentalo de nuevo.');
@@ -95,6 +99,13 @@ export default function ContactoScreen() {
               keyboardType="email-address"
               autoCapitalize="none"
               error={errors.email}
+            />
+            <Input
+              label="Asunto"
+              value={asunto}
+              onChangeText={setAsunto}
+              placeholder="Ej: Consulta por mayorista"
+              error={errors.asunto}
             />
             <Input
               label="Mensaje"

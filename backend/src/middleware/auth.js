@@ -41,3 +41,35 @@ export async function requireAuth(req, res, next) {
   req.usuario = usuario;
   next();
 }
+
+/**
+ * Autenticación opcional: si llega un token válido adjunta `req.usuario`;
+ * si no hay token (o es inválido), sigue de largo sin rechazar.
+ * Útil para endpoints públicos que capturan al usuario si está logueado.
+ */
+export async function optionalAuth(req, res, next) {
+  const header = req.headers.authorization || '';
+  const [scheme, token] = header.split(' ');
+
+  if (scheme !== 'Bearer' || !token) {
+    return next();
+  }
+
+  try {
+    const payload = verifyAccessToken(token);
+    const [rows] = await pool.query(
+      `SELECT u.id, u.nombre, u.email, u.activo, r.nombre AS rol
+         FROM usuarios u
+         JOIN roles r ON r.id = u.rol_id
+        WHERE u.id = ?`,
+      [payload.sub],
+    );
+    if (rows.length > 0 && rows[0].activo) {
+      req.usuario = rows[0];
+    }
+  } catch {
+    // token inválido: se trata como anónimo
+  }
+
+  next();
+}

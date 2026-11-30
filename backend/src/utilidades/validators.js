@@ -64,6 +64,12 @@ const precio = z.coerce
   .positive('El precio debe ser mayor que 0')
   .max(999999999, 'El precio es demasiado grande');
 
+const stock = z.coerce
+  .number({ invalid_type_error: 'El stock debe ser un número' })
+  .int('El stock debe ser un número entero')
+  .min(0, 'El stock no puede ser negativo')
+  .max(999999, 'El stock es demasiado grande');
+
 export const productSchema = z.object({
   nombre: z
     .string({ required_error: 'El nombre es obligatorio' })
@@ -72,6 +78,7 @@ export const productSchema = z.object({
     .max(150, 'El nombre es demasiado largo'),
   descripcion: z.string().trim().max(5000, 'La descripción es demasiado larga').optional().nullable(),
   precio,
+  stock: stock.optional().default(0),
   imagen_url: z.string().trim().max(500).optional().nullable(),
   disponible: z.coerce.boolean().optional().default(true),
   es_ejemplo: z.coerce.boolean().optional().default(false),
@@ -103,12 +110,32 @@ export const contactSchema = z.object({
     .min(2, 'El nombre debe tener al menos 2 caracteres')
     .max(100),
   email,
+  asunto: z
+    .string({ required_error: 'El asunto es obligatorio' })
+    .trim()
+    .min(3, 'El asunto debe tener al menos 3 caracteres')
+    .max(200, 'El asunto es demasiado largo'),
   mensaje: z
     .string({ required_error: 'El mensaje es obligatorio' })
     .trim()
     .min(5, 'El mensaje debe tener al menos 5 caracteres')
     .max(2000, 'El mensaje es demasiado largo'),
   producto_id: z.coerce.number().int().positive().optional().nullable(),
+});
+
+export const orderSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        producto_id: z.coerce.number({ invalid_type_error: 'Producto inválido' }).int().positive('Producto inválido'),
+        cantidad: z.coerce
+          .number({ invalid_type_error: 'La cantidad debe ser un número' })
+          .int('La cantidad debe ser un número entero')
+          .min(1, 'La cantidad debe ser al menos 1')
+          .max(99, 'Cantidad demasiado grande'),
+      }),
+    )
+    .min(1, 'El pedido debe tener al menos un producto'),
 });
 
 export const updateProfileSchema = z.object({
