@@ -114,6 +114,7 @@ CREATE TABLE IF NOT EXISTS mensajes_contacto (
   email       VARCHAR(190)  NOT NULL,
   asunto      VARCHAR(200)  NOT NULL,
   mensaje     TEXT          NOT NULL,
+  respuesta   TEXT          NULL,
   estado      VARCHAR(20)   NOT NULL DEFAULT 'nueva',
   producto_id INT UNSIGNED  NULL,
   usuario_id  INT UNSIGNED  NULL,

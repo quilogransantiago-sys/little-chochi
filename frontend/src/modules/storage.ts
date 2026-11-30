@@ -12,8 +12,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 const ACCESS_KEY = 'little_chochi:accessToken';
 const REFRESH_KEY = 'little_chochi:refreshToken';
 const USER_KEY = 'little_chochi:usuario';
+const CUENTAS_KEY = 'little_chochi:cuentas';
 
-export const storageKeys = { ACCESS_KEY, REFRESH_KEY, USER_KEY };
+export const storageKeys = { ACCESS_KEY, REFRESH_KEY, USER_KEY, CUENTAS_KEY };
 
 export const storage = {
   async getItem(key: string): Promise<string | null> {

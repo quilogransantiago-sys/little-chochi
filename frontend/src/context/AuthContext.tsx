@@ -12,9 +12,18 @@ import { setAccessToken } from '@/modules/api/client';
 import { storage, storageKeys } from '@/modules/storage';
 import type { Usuario } from '@/modules/types';
 
+export interface Cuenta {
+  nombre: string;
+  email: string;
+  accessToken: string;
+  refreshToken: string;
+}
+
 interface AuthContextValue {
   usuario: Usuario | null;
   initializing: boolean;
+  cuentas: Cuenta[];
+  cuentaActual: string | null;
   login: (email: string, password: string) => Promise<void>;
   register: (
     nombre: string,
@@ -24,6 +33,7 @@ interface AuthContextValue {
   ) => Promise<void>;
   socialLogin: (token: string) => Promise<void>;
   logout: () => Promise<void>;
+  cambiarCuenta: (email: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -31,10 +41,37 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [usuario, setUsuario] = useState<Usuario | null>(null);
   const [initializing, setInitializing] = useState(true);
+  const [cuentas, setCuentas] = useState<Cuenta[]>([]);
+  const [cuentaActual, setCuentaActual] = useState<string | null>(null);
+
+  const loadCuentas = useCallback(async (): Promise<Cuenta[]> => {
+    const raw = await storage.getItem(storageKeys.CUENTAS_KEY);
+    if (!raw) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }, []);
+
+  const saveCuentas = useCallback(async (lista: Cuenta[]) => {
+    await storage.setItem(storageKeys.CUENTAS_KEY, JSON.stringify(lista));
+  }, []);
+
+  const upsertCuenta = useCallback(async (cuenta: Cuenta) => {
+    setCuentas((prev) => {
+      const next = prev.filter((c) => c.email !== cuenta.email);
+      next.unshift(cuenta);
+      saveCuentas(next);
+      return next;
+    });
+  }, [saveCuentas]);
 
   const clearSession = useCallback(async () => {
     setAccessToken(null);
     setUsuario(null);
+    setCuentaActual(null);
     await Promise.all([
       storage.removeItem(storageKeys.ACCESS_KEY),
       storage.removeItem(storageKeys.REFRESH_KEY),
@@ -46,11 +83,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async (data: { usuario: Usuario; accessToken: string; refreshToken: string }) => {
       setAccessToken(data.accessToken);
       setUsuario(data.usuario);
+      setCuentaActual(data.usuario.email);
       await storage.setItem(storageKeys.ACCESS_KEY, data.accessToken);
       await storage.setItem(storageKeys.REFRESH_KEY, data.refreshToken);
       await storage.setItem(storageKeys.USER_KEY, JSON.stringify(data.usuario));
+      await upsertCuenta({
+        nombre: data.usuario.nombre,
+        email: data.usuario.email,
+        accessToken: data.accessToken,
+        refreshToken: data.refreshToken,
+      });
     },
-    [],
+    [upsertCuenta],
   );
 
   useEffect(() => {
@@ -58,24 +102,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     (async () => {
       try {
+        const lista = await loadCuentas();
+        if (active) setCuentas(lista);
+
         const token = await storage.getItem(storageKeys.ACCESS_KEY);
-        const refreshToken = await storage.getItem(storageKeys.REFRESH_KEY);
         const userJson = await storage.getItem(storageKeys.USER_KEY);
 
         if (token) setAccessToken(token);
         if (userJson) {
           try {
-            setUsuario(JSON.parse(userJson));
+            const parsed = JSON.parse(userJson);
+            if (active) {
+              setUsuario(parsed);
+              setCuentaActual(parsed.email);
+            }
           } catch {
             // usuario corrupto, se ignora
           }
         }
 
-        if (token || refreshToken) {
+        if (token) {
           try {
             const res = await authApi.me();
             if (active) {
               setUsuario(res.usuario);
+              setCuentaActual(res.usuario.email);
               await storage.setItem(storageKeys.USER_KEY, JSON.stringify(res.usuario));
             }
           } catch {
@@ -90,7 +141,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, [clearSession]);
+  }, [clearSession, loadCuentas]);
 
   const login = useCallback(
     async (email: string, password: string) => {
@@ -116,19 +167,54 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [persistSession],
   );
 
+  const cambiarCuenta = useCallback(async (email: string) => {
+    const lista = await loadCuentas();
+    const cuenta = lista.find((c) => c.email === email);
+    if (!cuenta) return;
+
+    setAccessToken(cuenta.accessToken);
+    setCuentaActual(cuenta.email);
+    await storage.setItem(storageKeys.ACCESS_KEY, cuenta.accessToken);
+    await storage.setItem(storageKeys.REFRESH_KEY, cuenta.refreshToken);
+
+    try {
+      const res = await authApi.me();
+      setUsuario(res.usuario);
+      await storage.setItem(storageKeys.USER_KEY, JSON.stringify(res.usuario));
+    } catch {
+      setUsuario({ id: 0, nombre: cuenta.nombre, email: cuenta.email, rol: 'cliente' });
+    }
+  }, [loadCuentas]);
+
   const logout = useCallback(async () => {
     const refreshToken = await storage.getItem(storageKeys.REFRESH_KEY);
     try {
       await authApi.logout(refreshToken);
     } catch {
-      // ignoramos errores al cerrar sesión (se limpia localmente igual)
+      // ignoramos errores al cerrar sesión
     }
+    const email = cuentaActual;
     await clearSession();
-  }, [clearSession]);
+    if (email) {
+      const next = (await loadCuentas()).filter((c) => c.email !== email);
+      setCuentas(next);
+      await saveCuentas(next);
+    }
+  }, [clearSession, cuentaActual, loadCuentas, saveCuentas]);
 
   const value = useMemo(
-    () => ({ usuario, initializing, login, register, socialLogin, logout }),
-    [usuario, initializing, login, register, socialLogin, logout],
+    () => ({
+      usuario,
+      initializing,
+      cuentas,
+      cuentaActual,
+      login,
+      register,
+      socialLogin,
+      logout,
+      cambiarCuenta,
+    }),
+    [usuario, initializing, cuentas, cuentaActual, login, register, socialLogin, logout, cambiarCuenta],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

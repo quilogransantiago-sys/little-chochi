@@ -20,7 +20,7 @@ const googleDiscovery = {
 
 export default function LoginScreen() {
   const router = useRouter();
-  const { login, socialLogin } = useAuth();
+  const { login, socialLogin, cuentas, cambiarCuenta } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -123,6 +123,17 @@ export default function LoginScreen() {
     }
   }
 
+  async function handleCambiar(email: string) {
+    setError(null);
+    setInfo(null);
+    try {
+      await cambiarCuenta(email);
+      router.replace('/');
+    } catch (e: any) {
+      setError(e?.message || 'No se pudo cambiar de cuenta');
+    }
+  }
+
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
@@ -135,6 +146,31 @@ export default function LoginScreen() {
           <Text style={styles.title}>Iniciar sesión</Text>
           <Text style={styles.subtitle}>Bienvenido de nuevo a Little Chochi</Text>
         </View>
+
+        {cuentas.length > 0 ? (
+          <View style={styles.accountsBox}>
+            <Text style={styles.accountsLabel}>Continuar como</Text>
+            {cuentas.map((c) => (
+              <Pressable
+                key={c.email}
+                accessibilityRole="button"
+                onPress={() => handleCambiar(c.email)}
+                style={styles.accountRow}
+              >
+                <Ionicons name="person-circle-outline" size={26} color={colors.primary} />
+                <View style={styles.accountInfo}>
+                  <Text style={styles.accountName} numberOfLines={1}>
+                    {c.nombre}
+                  </Text>
+                  <Text style={styles.accountEmail} numberOfLines={1}>
+                    {c.email}
+                  </Text>
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
 
         {error ? <ErrorBanner mensaje={error} /> : null}
         {info ? (
@@ -213,6 +249,20 @@ const createStyles = (colors: any) => StyleSheet.create({
   header: { alignItems: 'center', gap: spacing.sm },
   title: { fontSize: fontSize.xl, fontWeight: '800', color: colors.text },
   subtitle: { fontSize: fontSize.sm, color: colors.textMuted },
+  accountsBox: { gap: spacing.xs, marginBottom: spacing.xs },
+  accountsLabel: { fontSize: fontSize.xs, fontWeight: '700', color: colors.textMuted, marginBottom: 2 },
+  accountRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    padding: spacing.sm,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  accountInfo: { flex: 1, gap: 2 },
+  accountName: { fontSize: fontSize.sm, fontWeight: '700', color: colors.text },
+  accountEmail: { fontSize: fontSize.xs, color: colors.textMuted },
   form: { gap: spacing.md },
   infoBanner: {
     flexDirection: 'row',

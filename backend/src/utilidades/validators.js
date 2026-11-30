@@ -104,12 +104,6 @@ export const categorySchema = z.object({
 });
 
 export const contactSchema = z.object({
-  nombre: z
-    .string({ required_error: 'El nombre es obligatorio' })
-    .trim()
-    .min(2, 'El nombre debe tener al menos 2 caracteres')
-    .max(100),
-  email,
   asunto: z
     .string({ required_error: 'El asunto es obligatorio' })
     .trim()
@@ -121,6 +115,14 @@ export const contactSchema = z.object({
     .min(5, 'El mensaje debe tener al menos 5 caracteres')
     .max(2000, 'El mensaje es demasiado largo'),
   producto_id: z.coerce.number().int().positive().optional().nullable(),
+});
+
+export const respondSchema = z.object({
+  respuesta: z
+    .string({ required_error: 'La respuesta es obligatoria' })
+    .trim()
+    .min(2, 'La respuesta debe tener al menos 2 caracteres')
+    .max(2000, 'La respuesta es demasiado larga'),
 });
 
 export const orderSchema = z.object({

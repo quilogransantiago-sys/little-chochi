@@ -47,6 +47,12 @@ async function migrate() {
     );
     console.log('✔ mensajes_contacto.usuario_id agregado');
   }
+  if (!(await columnExists('mensajes_contacto', 'respuesta'))) {
+    await pool.query(
+      'ALTER TABLE mensajes_contacto ADD COLUMN respuesta TEXT NULL AFTER mensaje',
+    );
+    console.log('✔ mensajes_contacto.respuesta agregado');
+  }
 
   // 3) Tablas de pedidos
   await pool.query(`

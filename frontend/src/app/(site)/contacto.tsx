@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ScrollView, Text, View, StyleSheet, Linking, Pressable } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, Link } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
@@ -8,17 +8,17 @@ import { ErrorBanner } from '@/components/ui/Feedback';
 import { Footer } from '@/components/Footer';
 import { spacing, fontSize, radius } from '@/styles/theme';
 import { useTheme } from '@/context/ThemeContext';
+import { useAuth } from '@/context/AuthContext';
 import { contactApi } from '@/modules/api/contact';
 
 const WHATSAPP = process.env.EXPO_PUBLIC_WHATSAPP_NUMBER;
 
 export default function ContactoScreen() {
   const { producto } = useLocalSearchParams<{ producto?: string }>();
-  const [nombre, setNombre] = useState('');
-  const [email, setEmail] = useState('');
+  const { usuario } = useAuth();
   const [asunto, setAsunto] = useState('');
   const [mensaje, setMensaje] = useState('');
-  const [errors, setErrors] = useState<{ nombre?: string; email?: string; asunto?: string; mensaje?: string }>({});
+  const [errors, setErrors] = useState<{ asunto?: string; mensaje?: string }>({});
   const [enviando, setEnviando] = useState(false);
   const [enviado, setEnviado] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -28,8 +28,6 @@ export default function ContactoScreen() {
 
   function validar() {
     const next: typeof errors = {};
-    if (nombre.trim().length < 2) next.nombre = 'Ingresá tu nombre';
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) next.email = 'Ingresá un email válido';
     if (asunto.trim().length < 3) next.asunto = 'El asunto debe tener al menos 3 caracteres';
     if (mensaje.trim().length < 5) next.mensaje = 'El mensaje debe tener al menos 5 caracteres';
     setErrors(next);
@@ -42,22 +40,38 @@ export default function ContactoScreen() {
     setError(null);
     try {
       await contactApi.send({
-        nombre: nombre.trim(),
-        email: email.trim(),
         asunto: asunto.trim(),
         mensaje: mensaje.trim(),
         producto_id: producto ? Number(producto) : undefined,
       });
       setEnviado(true);
-      setNombre('');
-      setEmail('');
       setAsunto('');
       setMensaje('');
     } catch (e: any) {
-      setError(e?.message || 'No se pudo enviar el mensaje. Intentalo de nuevo.');
+      setError(e?.message || 'No se pudo enviar la consulta. Intentalo de nuevo.');
     } finally {
       setEnviando(false);
     }
+  }
+
+  if (!usuario) {
+    return (
+      <ScrollView style={styles.screen} contentContainerStyle={styles.centerContainer}>
+        <View style={styles.loginCard}>
+          <View style={styles.successIcon}>
+            <Ionicons name="lock-closed-outline" size={34} color={colors.primary} />
+          </View>
+          <Text style={styles.loginTitle}>Iniciá sesión para consultar</Text>
+          <Text style={styles.loginText}>
+            Necesitás iniciar sesión para enviar una consulta. Así podemos asociarla a tu
+            cuenta y responderte.
+          </Text>
+          <Link href="/login" asChild>
+            <Button title="Iniciar sesión" icon="log-in-outline" />
+          </Link>
+        </View>
+      </ScrollView>
+    );
   }
 
   return (
@@ -74,32 +88,20 @@ export default function ContactoScreen() {
             <View style={styles.successIcon}>
               <Ionicons name="checkmark" size={30} color={colors.success} />
             </View>
-            <Text style={styles.successTitle}>¡Mensaje enviado!</Text>
+            <Text style={styles.successTitle}>¡Consulta enviada!</Text>
             <Text style={styles.successText}>
-              Gracias por escribirnos. Te vamos a responder por correo.
+              Gracias por escribirnos. Vas a poder ver la respuesta en tu cuenta.
             </Text>
-            <Button title="Enviar otro mensaje" variant="outline" onPress={() => setEnviado(false)} />
+            <Button title="Enviar otra consulta" variant="outline" onPress={() => setEnviado(false)} />
           </View>
         ) : (
           <View style={styles.form}>
             {error ? <ErrorBanner mensaje={error} /> : null}
 
-            <Input
-              label="Nombre"
-              value={nombre}
-              onChangeText={setNombre}
-              placeholder="Tu nombre"
-              error={errors.nombre}
-            />
-            <Input
-              label="Email"
-              value={email}
-              onChangeText={setEmail}
-              placeholder="tucorreo@ejemplo.com"
-              keyboardType="email-address"
-              autoCapitalize="none"
-              error={errors.email}
-            />
+            <Text style={styles.accountNote}>
+              Consultando como <Text style={styles.accountEmail}>{usuario.email}</Text>
+            </Text>
+
             <Input
               label="Asunto"
               value={asunto}
@@ -115,7 +117,7 @@ export default function ContactoScreen() {
               multiline
               error={errors.mensaje}
             />
-            <Button title="Enviar mensaje" onPress={enviar} loading={enviando} icon="send-outline" />
+            <Button title="Enviar consulta" onPress={enviar} loading={enviando} icon="send-outline" />
           </View>
         )}
 
@@ -144,6 +146,7 @@ export default function ContactoScreen() {
 const createStyles = (colors: any) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   container: { flexGrow: 1 },
+  centerContainer: { flexGrow: 1, justifyContent: 'center', padding: spacing.lg },
   inner: {
     width: '100%',
     maxWidth: 620,
@@ -162,6 +165,8 @@ const createStyles = (colors: any) => StyleSheet.create({
     borderColor: colors.border,
     padding: spacing.lg,
   },
+  accountNote: { fontSize: fontSize.sm, color: colors.textMuted },
+  accountEmail: { color: colors.primaryDark, fontWeight: '700' },
   successCard: {
     alignItems: 'center',
     gap: spacing.sm,
@@ -181,6 +186,19 @@ const createStyles = (colors: any) => StyleSheet.create({
   },
   successTitle: { fontSize: fontSize.lg, fontWeight: '800', color: colors.text },
   successText: { fontSize: fontSize.sm, color: colors.textMuted, textAlign: 'center' },
+  loginCard: {
+    alignItems: 'center',
+    gap: spacing.md,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing.xl,
+    maxWidth: 440,
+    alignSelf: 'center',
+  },
+  loginTitle: { fontSize: fontSize.lg, fontWeight: '800', color: colors.text, textAlign: 'center' },
+  loginText: { fontSize: fontSize.sm, color: colors.textMuted, textAlign: 'center', lineHeight: 20 },
   whatsappBox: {
     flexDirection: 'row',
     alignItems: 'center',

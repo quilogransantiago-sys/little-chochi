@@ -62,6 +62,7 @@ export interface MensajeContacto {
   email: string;
   asunto: string;
   mensaje: string;
+  respuesta?: string | null;
   estado: 'nueva' | 'respondida';
   creado_en: string;
   producto_id?: number | null;

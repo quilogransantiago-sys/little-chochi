@@ -3,19 +3,21 @@ import { httpError } from '../middleware/errors.js';
 
 /**
  * Consultas / mensajes de contacto.
- * - createMessage: público (captura el usuario si está logueado).
- * - listMessages: admin/editor, con filtros por estado.
+ * - createMessage: requiere login (la consulta queda asociada a la cuenta).
+ * - listMessages: admin/editor, con filtro por estado.
+ * - listMyMessages: el usuario logueado ve sus consultas y respuestas.
  * - updateMessageEstado: admin/editor, marcar como respondida/nueva.
+ * - respondMessage: admin/editor, responder una consulta.
  */
 
 export async function createMessage(req, res, next) {
   try {
-    const { nombre, email, asunto, mensaje, producto_id } = req.body;
+    const { asunto, mensaje, producto_id } = req.body;
     const [result] = await pool.query(
       `INSERT INTO mensajes_contacto
          (nombre, email, asunto, mensaje, producto_id, usuario_id)
        VALUES (?, ?, ?, ?, ?, ?)`,
-      [nombre, email, asunto, mensaje, producto_id ?? null, req.usuario?.id ?? null],
+      [req.usuario.nombre, req.usuario.email, asunto, mensaje, producto_id ?? null, req.usuario.id],
     );
     res.status(201).json({
       ok: true,
@@ -41,7 +43,7 @@ export async function listMessages(req, res, next) {
     const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
 
     const [rows] = await pool.query(
-      `SELECT m.id, m.nombre, m.email, m.asunto, m.mensaje, m.estado, m.creado_en,
+      `SELECT m.id, m.nombre, m.email, m.asunto, m.mensaje, m.respuesta, m.estado, m.creado_en,
               m.producto_id, p.nombre AS producto,
               m.usuario_id, u.nombre AS usuario, u.email AS usuario_email
          FROM mensajes_contacto m
@@ -50,6 +52,23 @@ export async function listMessages(req, res, next) {
          ${whereSql}
         ORDER BY m.creado_en DESC`,
       params,
+    );
+    res.json({ ok: true, data: rows });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function listMyMessages(req, res, next) {
+  try {
+    const [rows] = await pool.query(
+      `SELECT m.id, m.asunto, m.mensaje, m.respuesta, m.estado, m.creado_en,
+              m.producto_id, p.nombre AS producto
+         FROM mensajes_contacto m
+         LEFT JOIN productos p ON p.id = m.producto_id
+        WHERE m.usuario_id = ?
+        ORDER BY m.creado_en DESC`,
+      [req.usuario.id],
     );
     res.json({ ok: true, data: rows });
   } catch (error) {
@@ -73,6 +92,23 @@ export async function updateMessageEstado(req, res, next) {
     }
 
     res.json({ ok: true, mensaje: 'Estado actualizado' });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function respondMessage(req, res, next) {
+  try {
+    const { respuesta } = req.body;
+    const [result] = await pool.query(
+      "UPDATE mensajes_contacto SET respuesta = ?, estado = 'respondida' WHERE id = ?",
+      [respuesta, req.params.id],
+    );
+    if (result.affectedRows === 0) {
+      throw httpError(404, 'Consulta no encontrada');
+    }
+
+    res.json({ ok: true, mensaje: 'Respuesta enviada' });
   } catch (error) {
     next(error);
   }

@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
-import { Pressable, Text, View, StyleSheet, useWindowDimensions } from 'react-native';
-import { Link, usePathname } from 'expo-router';
+import { Pressable, Text, View, StyleSheet, useWindowDimensions, Modal } from 'react-native';
+import { Link, usePathname, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Logo } from './Logo';
+import { Button } from './ui/Button';
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
 import { useCart } from '@/context/CartContext';
@@ -21,13 +22,15 @@ function isActive(pathname: string, href: string) {
 }
 
 export function Navbar() {
-  const { usuario, logout } = useAuth();
+  const { usuario, logout, cuentas, cuentaActual, cambiarCuenta } = useAuth();
   const { colors, mode, toggle } = useTheme();
   const { totalCantidad } = useCart();
   const pathname = usePathname();
+  const router = useRouter();
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
+  const [showAccountModal, setShowAccountModal] = useState(false);
   const isMobile = width < 860;
   const styles = useMemo(() => createStyles(colors), [colors]);
 
@@ -78,12 +81,12 @@ export function Navbar() {
       <Pressable
         onPress={() => {
           close();
-          logout();
+          setShowAccountModal(true);
         }}
         style={({ pressed }) => [styles.logoutLink, pressed && { opacity: 0.7 }]}
       >
-        <Ionicons name="log-out-outline" size={18} color={colors.danger} />
-        <Text style={styles.logoutText}>Salir</Text>
+        <Ionicons name="swap-horizontal-outline" size={18} color={colors.textMuted} />
+        <Text style={styles.logoutText}>Cuenta</Text>
       </Pressable>
     </>
   ) : (
@@ -171,6 +174,71 @@ export function Navbar() {
           <View style={styles.mobileAccount}>{accountActions}</View>
         </View>
       ) : null}
+
+      {/* Modal: cuentas (cambiar / cerrar sesión) */}
+      <Modal visible={showAccountModal} transparent animationType="fade" onRequestClose={() => setShowAccountModal(false)}>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Cuentas</Text>
+              <Pressable
+                onPress={() => setShowAccountModal(false)}
+                accessibilityRole="button"
+                accessibilityLabel="Cerrar"
+                style={styles.modalClose}
+              >
+                <Ionicons name="close" size={24} color={colors.textMuted} />
+              </Pressable>
+            </View>
+
+            <View style={styles.accountsList}>
+              {cuentas.map((c) => (
+                <Pressable
+                  key={c.email}
+                  accessibilityRole="button"
+                  onPress={() => {
+                    cambiarCuenta(c.email);
+                    setShowAccountModal(false);
+                  }}
+                  style={[styles.accountRow, c.email === cuentaActual && styles.accountRowActive]}
+                >
+                  <Ionicons name="person-circle-outline" size={28} color={colors.primary} />
+                  <View style={styles.accountRowInfo}>
+                    <Text style={styles.accountRowName} numberOfLines={1}>
+                      {c.nombre}
+                    </Text>
+                    <Text style={styles.accountRowEmail} numberOfLines={1}>
+                      {c.email}
+                    </Text>
+                  </View>
+                  {c.email === cuentaActual ? (
+                    <Ionicons name="checkmark-circle" size={22} color={colors.primary} />
+                  ) : null}
+                </Pressable>
+              ))}
+            </View>
+
+            <Button
+              title="Agregar cuenta"
+              variant="outline"
+              icon="add"
+              onPress={() => {
+                setShowAccountModal(false);
+                router.push('/login');
+              }}
+            />
+            <Button
+              title="Cerrar sesión"
+              variant="danger"
+              icon="log-out-outline"
+              onPress={async () => {
+                setShowAccountModal(false);
+                await logout();
+              }}
+            />
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -361,4 +429,40 @@ const createStyles = (colors: typeof lightColors) =>
       gap: spacing.sm,
       paddingBottom: spacing.sm,
     },
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: colors.overlay,
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: spacing.lg,
+    },
+    modalCard: {
+      width: '100%',
+      maxWidth: 400,
+      maxHeight: '85%',
+      backgroundColor: colors.surface,
+      borderRadius: radius.lg,
+      padding: spacing.lg,
+      gap: spacing.md,
+    },
+    modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    modalTitle: { fontSize: fontSize.lg, fontWeight: '800', color: colors.text },
+    modalClose: { padding: 4 },
+    accountsList: { gap: spacing.xs, maxHeight: 320 },
+    accountRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: spacing.md,
+      padding: spacing.sm,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: colors.border,
+    },
+    accountRowActive: {
+      backgroundColor: colors.primarySoft,
+      borderColor: colors.primary,
+    },
+    accountRowInfo: { flex: 1, gap: 2 },
+    accountRowName: { fontSize: fontSize.sm, fontWeight: '700', color: colors.text },
+    accountRowEmail: { fontSize: fontSize.xs, color: colors.textMuted },
   });

@@ -1,18 +1,26 @@
 import { Router } from 'express';
-import { requireAuth, optionalAuth } from '../middleware/auth.js';
+import { requireAuth } from '../middleware/auth.js';
 import { requireRole } from '../middleware/roles.js';
 import { validate } from '../middleware/validate.js';
 import { asyncHandler } from '../middleware/errors.js';
-import { createMessage, listMessages, updateMessageEstado } from '../controllers/contact.controller.js';
-import { contactSchema } from '../utilidades/validators.js';
+import {
+  createMessage,
+  listMessages,
+  listMyMessages,
+  updateMessageEstado,
+  respondMessage,
+} from '../controllers/contact.controller.js';
+import { contactSchema, respondSchema } from '../utilidades/validators.js';
 
 const router = Router();
 
-// Pública (captura al usuario si está logueado)
-router.post('/', optionalAuth, validate(contactSchema), asyncHandler(createMessage));
+// Usuario logueado: envía consulta (queda asociada a su cuenta) y ve las propias.
+router.post('/', requireAuth, validate(contactSchema), asyncHandler(createMessage));
+router.get('/mine', requireAuth, asyncHandler(listMyMessages));
 
 // Admin/editor
 router.get('/', requireAuth, requireRole('admin', 'editor'), asyncHandler(listMessages));
 router.patch('/:id', requireAuth, requireRole('admin', 'editor'), asyncHandler(updateMessageEstado));
+router.patch('/:id/respuesta', requireAuth, requireRole('admin', 'editor'), validate(respondSchema), asyncHandler(respondMessage));
 
 export default router;

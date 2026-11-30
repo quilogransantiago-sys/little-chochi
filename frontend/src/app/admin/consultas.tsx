@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { ScrollView, Text, View, Pressable, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Badge } from '@/components/ui/Badge';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
 import { Loading, EmptyState, ErrorBanner } from '@/components/ui/Feedback';
 import { spacing, fontSize, radius, maxContentWidth } from '@/styles/theme';
 import { useTheme } from '@/context/ThemeContext';
@@ -16,6 +18,8 @@ export default function AdminConsultas() {
   const [filtro, setFiltro] = useState<Filtro>('todas');
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [respondiendo, setRespondiendo] = useState<number | null>(null);
+  const [respuesta, setRespuesta] = useState('');
 
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -46,6 +50,20 @@ export default function AdminConsultas() {
       setConsultas((prev) => prev.map((c) => (c.id === id ? { ...c, estado } : c)));
     } catch (e: any) {
       setError(e?.message || 'No se pudo actualizar la consulta');
+    }
+  }
+
+  async function enviarRespuesta(id: number) {
+    if (!respuesta.trim()) return;
+    try {
+      await contactApi.respond(id, respuesta.trim());
+      setConsultas((prev) =>
+        prev.map((c) => (c.id === id ? { ...c, respuesta: respuesta.trim(), estado: 'respondida' } : c)),
+      );
+      setRespuesta('');
+      setRespondiendo(null);
+    } catch (e: any) {
+      setError(e?.message || 'No se pudo enviar la respuesta');
     }
   }
 
@@ -96,22 +114,67 @@ export default function AdminConsultas() {
                     {c.usuario ? ` · Usuario: ${c.usuario}` : ''}
                   </Text>
                   <Text style={styles.mensaje}>{c.mensaje}</Text>
+                  {c.respuesta ? (
+                    <View style={styles.respuestaBox}>
+                      <Text style={styles.respuestaLabel}>Respuesta enviada</Text>
+                      <Text style={styles.respuestaTexto}>{c.respuesta}</Text>
+                    </View>
+                  ) : null}
+                  {respondiendo === c.id ? (
+                    <View style={styles.respondForm}>
+                      <Input
+                        label="Tu respuesta"
+                        value={respuesta}
+                        onChangeText={setRespuesta}
+                        placeholder="Escribí la respuesta…"
+                        multiline
+                      />
+                      <View style={styles.respondActions}>
+                        <Button
+                          title="Enviar respuesta"
+                          onPress={() => enviarRespuesta(c.id)}
+                          icon="send-outline"
+                        />
+                        <Button
+                          title="Cancelar"
+                          variant="ghost"
+                          onPress={() => {
+                            setRespondiendo(null);
+                            setRespuesta('');
+                          }}
+                        />
+                      </View>
+                    </View>
+                  ) : null}
                   <View style={styles.cardFooter}>
                     <Text style={styles.fecha}>{formatDate(c.creado_en)}</Text>
-                    <Pressable
-                      accessibilityRole="button"
-                      onPress={() => marcar(c.id, c.estado === 'nueva' ? 'respondida' : 'nueva')}
-                      style={styles.actionBtn}
-                    >
-                      <Ionicons
-                        name={c.estado === 'nueva' ? 'checkmark-done-outline' : 'arrow-undo-outline'}
-                        size={16}
-                        color={colors.primary}
-                      />
-                      <Text style={styles.actionText}>
-                        {c.estado === 'nueva' ? 'Marcar respondida' : 'Marcar nueva'}
-                      </Text>
-                    </Pressable>
+                    <View style={styles.footerActions}>
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={() => {
+                          setRespuesta('');
+                          setRespondiendo(c.id);
+                        }}
+                        style={styles.actionBtn}
+                      >
+                        <Ionicons name="chatbubble-ellipses-outline" size={16} color={colors.primary} />
+                        <Text style={styles.actionText}>Responder</Text>
+                      </Pressable>
+                      <Pressable
+                        accessibilityRole="button"
+                        onPress={() => marcar(c.id, c.estado === 'nueva' ? 'respondida' : 'nueva')}
+                        style={styles.actionBtn}
+                      >
+                        <Ionicons
+                          name={c.estado === 'nueva' ? 'checkmark-done-outline' : 'arrow-undo-outline'}
+                          size={16}
+                          color={colors.primary}
+                        />
+                        <Text style={styles.actionText}>
+                          {c.estado === 'nueva' ? 'Marcar respondida' : 'Marcar nueva'}
+                        </Text>
+                      </Pressable>
+                    </View>
                   </View>
                 </View>
               ))}
@@ -165,4 +228,15 @@ const createStyles = (colors: any) =>
     fecha: { fontSize: fontSize.xs, color: colors.textMuted },
     actionBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingVertical: 6 },
     actionText: { color: colors.primary, fontWeight: '600', fontSize: fontSize.xs },
+    footerActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, flexWrap: 'wrap' },
+    respuestaBox: {
+      backgroundColor: colors.successSoft,
+      borderRadius: radius.md,
+      padding: spacing.md,
+      gap: 4,
+    },
+    respuestaLabel: { fontSize: fontSize.xs, fontWeight: '700', color: colors.success },
+    respuestaTexto: { fontSize: fontSize.sm, color: colors.text, lineHeight: 20 },
+    respondForm: { gap: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.sm },
+    respondActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' },
   });
