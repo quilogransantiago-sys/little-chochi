@@ -7,6 +7,11 @@
     "icon": "./assets/images/icon.png",
     "scheme": "littlechochi",
     "userInterfaceStyle": "light",
+    "updates": {
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0,
+      "url": "https://u.expo.dev/0319ff55-4c70-4e77-91ad-1276bc371547"
+    },
     "ios": {
       "icon": "./assets/expo.icon"
     },
@@ -26,6 +31,7 @@
     },
     "plugins": [
       "expo-router",
+      "expo-updates",
       [
         "expo-splash-screen",
         {
