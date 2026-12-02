@@ -197,10 +197,11 @@ export async function forgotPassword(req, res, next) {
     }
 
     const token = crypto.randomBytes(32).toString('hex');
-    const expira = new Date(Date.now() + 60 * 60 * 1000); // 1 hora
+    // Usamos DATE_ADD(NOW(), ...) en SQL para evitar desfases de zona horaria
+    // entre el proceso Node y el servidor MySQL.
     await pool.query(
-      'UPDATE usuarios SET reset_token = ?, reset_expira = ? WHERE id = ?',
-      [token, expira, rows[0].id],
+      "UPDATE usuarios SET reset_token = ?, reset_expira = DATE_ADD(NOW(), INTERVAL 1 HOUR) WHERE id = ?",
+      [token, rows[0].id],
     );
 
     res.json({ ok: true, mensaje: 'Enlace de recuperación generado', token });
