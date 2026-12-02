@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ScrollView, Text, View, StyleSheet, Platform, KeyboardAvoidingView } from 'react-native';
-import { Link, useRouter } from 'expo-router';
+import { Link } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Logo } from '@/components/Logo';
 import { Input } from '@/components/ui/Input';
@@ -11,16 +11,10 @@ import { useTheme } from '@/context/ThemeContext';
 import { authApi } from '@/modules/api/auth';
 
 export default function ForgotPasswordScreen() {
-  const router = useRouter();
-  const [paso, setPaso] = useState<'email' | 'reset' | 'exito'>('email');
   const [email, setEmail] = useState('');
-  const [token, setToken] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirm, setConfirm] = useState('');
   const [enviando, setEnviando] = useState(false);
-  const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [nota, setNota] = useState<string | null>(null);
+  const [enviado, setEnviado] = useState(false);
 
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -33,39 +27,12 @@ export default function ForgotPasswordScreen() {
     }
     setEnviando(true);
     try {
-      const res = await authApi.forgotPassword(email.trim());
-      if (res.token) {
-        setToken(res.token);
-        setNota('Se generó un enlace de recuperación. En producción se enviaría por email; acá lo usamos directo para la demo.');
-      } else {
-        setNota(res.mensaje);
-      }
-      setPaso('reset');
+      await authApi.forgotPassword(email.trim());
+      setEnviado(true);
     } catch (e: any) {
       setError(e?.message || 'No se pudo procesar la solicitud');
     } finally {
       setEnviando(false);
-    }
-  }
-
-  async function cambiarPassword() {
-    setError(null);
-    if (!password || !confirm) {
-      setError('Ingresá la nueva contraseña y su confirmación');
-      return;
-    }
-    if (password !== confirm) {
-      setError('Las contraseñas no coinciden');
-      return;
-    }
-    setGuardando(true);
-    try {
-      await authApi.resetPassword(token, password, confirm);
-      setPaso('exito');
-    } catch (e: any) {
-      setError(e?.message || 'No se pudo cambiar la contraseña');
-    } finally {
-      setGuardando(false);
     }
   }
 
@@ -80,7 +47,19 @@ export default function ForgotPasswordScreen() {
 
           {error ? <ErrorBanner mensaje={error} /> : null}
 
-          {paso === 'email' ? (
+          {enviado ? (
+            <View style={styles.successCard}>
+              <View style={styles.successIcon}>
+                <Ionicons name="mail-unread-outline" size={30} color={colors.success} />
+              </View>
+              <Text style={styles.successTitle}>¡Revisá tu correo!</Text>
+              <Text style={styles.successText}>
+                Te enviamos un email con el enlace para restablecer tu contraseña. Revisá también la
+                carpeta de spam.
+              </Text>
+              <Button title="Entendido" variant="outline" onPress={() => setEnviado(false)} />
+            </View>
+          ) : (
             <View style={styles.form}>
               <Text style={styles.subtitle}>
                 Ingresá tu email y te mandamos un enlace para crear una nueva contraseña.
@@ -96,50 +75,7 @@ export default function ForgotPasswordScreen() {
               />
               <Button title="Enviar enlace" onPress={pedirEnlace} loading={enviando} icon="mail-outline" />
             </View>
-          ) : null}
-
-          {paso === 'reset' ? (
-            <View style={styles.form}>
-              {nota ? (
-                <View style={styles.notaBox}>
-                  <Ionicons name="information-circle-outline" size={18} color={colors.primary} />
-                  <Text style={styles.notaText}>{nota}</Text>
-                </View>
-              ) : null}
-              <Text style={styles.subtitle}>Elegí una nueva contraseña.</Text>
-              <Input
-                label="Nueva contraseña"
-                value={password}
-                onChangeText={setPassword}
-                placeholder="Tu nueva contraseña"
-                secureTextEntry
-                autoComplete="new-password"
-              />
-              <Input
-                label="Confirmar contraseña"
-                value={confirm}
-                onChangeText={setConfirm}
-                placeholder="Repetí la contraseña"
-                secureTextEntry
-                autoComplete="new-password"
-              />
-              <Text style={styles.requisitos}>
-                8+ caracteres, con mayúscula, minúscula, número y carácter especial.
-              </Text>
-              <Button title="Cambiar contraseña" onPress={cambiarPassword} loading={guardando} icon="key-outline" />
-            </View>
-          ) : null}
-
-          {paso === 'exito' ? (
-            <View style={styles.successCard}>
-              <View style={styles.successIcon}>
-                <Ionicons name="checkmark" size={30} color={colors.success} />
-              </View>
-              <Text style={styles.successTitle}>¡Contraseña actualizada!</Text>
-              <Text style={styles.successText}>Ya podés iniciar sesión con tu nueva contraseña.</Text>
-              <Button title="Ir a iniciar sesión" onPress={() => router.replace('/login')} icon="log-in-outline" />
-            </View>
-          ) : null}
+          )}
 
           <Text style={styles.footer}>
             ¿Recordaste tu contraseña?{' '}
@@ -172,16 +108,6 @@ const createStyles = (colors: any) => StyleSheet.create({
   title: { fontSize: fontSize.xl, fontWeight: '800', color: colors.text, textAlign: 'center' },
   subtitle: { fontSize: fontSize.sm, color: colors.textMuted, textAlign: 'center', lineHeight: 20 },
   form: { gap: spacing.md },
-  notaBox: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: 8,
-    backgroundColor: colors.primarySoft,
-    borderRadius: 10,
-    padding: 12,
-  },
-  notaText: { color: colors.primaryDark, fontSize: fontSize.xs, flex: 1, lineHeight: 18 },
-  requisitos: { fontSize: fontSize.xs, color: colors.textMuted, textAlign: 'center' },
   successCard: { alignItems: 'center', gap: spacing.sm },
   successIcon: {
     width: 64,
@@ -192,7 +118,7 @@ const createStyles = (colors: any) => StyleSheet.create({
     justifyContent: 'center',
   },
   successTitle: { fontSize: fontSize.lg, fontWeight: '800', color: colors.text, textAlign: 'center' },
-  successText: { fontSize: fontSize.sm, color: colors.textMuted, textAlign: 'center' },
+  successText: { fontSize: fontSize.sm, color: colors.textMuted, textAlign: 'center', lineHeight: 20 },
   footer: { textAlign: 'center', color: colors.textMuted, fontSize: fontSize.sm },
   link: { color: colors.primaryDark, fontWeight: '700' },
 });

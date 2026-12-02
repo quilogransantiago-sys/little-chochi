@@ -9,6 +9,7 @@ import {
   verifyRefreshToken,
   hashToken,
 } from '../utilidades/tokens.js';
+import { sendMail } from '../utilidades/mail.js';
 
 const ROL_CLIENTE = 'cliente';
 
@@ -178,8 +179,7 @@ export async function me(req, res) {
 /* ------------------------------------------------------------------ */
 
 /**
- * Genera un token de recuperación. En producción se enviaría por email;
- * para la demo devolvemos el token en la respuesta para poder probarlo.
+ * Genera un token de recuperación y envía el enlace por email.
  */
 export async function forgotPassword(req, res, next) {
   try {
@@ -204,7 +204,29 @@ export async function forgotPassword(req, res, next) {
       [token, rows[0].id],
     );
 
-    res.json({ ok: true, mensaje: 'Enlace de recuperación generado', token });
+    const link = `${config.frontendUrl}/reset-password?token=${token}`;
+    await sendMail({
+      to: email,
+      subject: 'Restablecé tu contraseña - Little Chochi',
+      text:
+        `Hola! Recibimos un pedido para restablecer tu contraseña.\n\n` +
+        `Ingresá a este enlace para crear una nueva contraseña (vence en 1 hora):\n${link}\n\n` +
+        `Si no fuiste vos, ignorá este correo.`,
+      html: `<div style="font-family:sans-serif;max-width:520px;margin:auto;color:#333">
+        <h2 style="color:#d43f7a;margin-bottom:4px">Little Chochi</h2>
+        <p>Hola 👋 Recibimos un pedido para restablecer tu contraseña.</p>
+        <p>Hacé clic en el botón para crear una nueva contraseña (vence en 1 hora):</p>
+        <p style="margin:24px 0">
+          <a href="${link}" style="background:#d43f7a;color:#fff;padding:12px 22px;border-radius:8px;text-decoration:none;font-weight:bold">Restablecer contraseña</a>
+        </p>
+        <p style="color:#888;font-size:13px">Si no fuiste vos, ignorá este correo.</p>
+      </div>`,
+    });
+
+    res.json({
+      ok: true,
+      mensaje: 'Te enviamos un email con el enlace para restablecer tu contraseña.',
+    });
   } catch (error) {
     next(error);
   }
