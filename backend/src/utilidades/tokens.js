@@ -18,7 +18,7 @@ export function signAccessToken(user) {
 
 export function signRefreshToken(user) {
   return jwt.sign(
-    { sub: user.id, type: 'refresh' },
+    { sub: user.id, type: 'refresh', jti: crypto.randomUUID() },
     config.jwt.secret,
     { expiresIn: config.jwt.refreshExpires },
   );

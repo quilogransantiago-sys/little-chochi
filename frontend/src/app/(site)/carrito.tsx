@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ScrollView, Text, View, Pressable, StyleSheet } from 'react-native';
+import { ScrollView, Text, View, Pressable, StyleSheet, Modal } from 'react-native';
 import { Link, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Button } from '@/components/ui/Button';
@@ -22,6 +22,7 @@ export default function CarritoScreen() {
   const [confirmando, setConfirmando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pedido, setPedido] = useState<{ id: number; total: number } | null>(null);
+  const [confirmar, setConfirmar] = useState<{ tipo: 'vaciar' } | { tipo: 'item'; id: number; nombre: string } | null>(null);
 
   async function confirmarCompra() {
     if (!usuario) {
@@ -112,7 +113,7 @@ export default function CarritoScreen() {
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel="Eliminar"
-                    onPress={() => remove(item.producto.id)}
+                    onPress={() => setConfirmar({ tipo: 'item', id: item.producto.id, nombre: item.producto.nombre })}
                     style={styles.removeBtn}
                   >
                     <Ionicons name="trash-outline" size={20} color={colors.danger} />
@@ -140,7 +141,7 @@ export default function CarritoScreen() {
                 title="Vaciar carrito"
                 variant="danger"
                 icon="trash-outline"
-                onPress={clear}
+                onPress={() => setConfirmar({ tipo: 'vaciar' })}
               />
               {!usuario ? (
                 <Text style={styles.loginHint}>
@@ -151,6 +152,38 @@ export default function CarritoScreen() {
           </>
         )}
       </View>
+
+      {/* Confirmación de eliminación */}
+      <Modal visible={confirmar !== null} transparent animationType="fade" onRequestClose={() => setConfirmar(null)}>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>¿Estás seguro?</Text>
+              <Pressable onPress={() => setConfirmar(null)} accessibilityRole="button" accessibilityLabel="Cerrar" style={styles.modalClose}>
+                <Ionicons name="close" size={24} color={colors.textMuted} />
+              </Pressable>
+            </View>
+            <Text style={styles.modalText}>
+              {confirmar?.tipo === 'vaciar'
+                ? 'Se van a eliminar todos los productos del carrito.'
+                : `Se va a eliminar "${confirmar?.nombre}" del carrito.`}
+            </Text>
+            <View style={styles.modalActions}>
+              <Button
+                title={confirmar?.tipo === 'vaciar' ? 'Vaciar carrito' : 'Eliminar'}
+                variant="danger"
+                icon="trash-outline"
+                onPress={() => {
+                  if (confirmar?.tipo === 'vaciar') clear();
+                  else if (confirmar) remove(confirmar.id);
+                  setConfirmar(null);
+                }}
+              />
+              <Button title="Cancelar" variant="ghost" onPress={() => setConfirmar(null)} />
+            </View>
+          </View>
+        </View>
+      </Modal>
     </ScrollView>
   );
 }
@@ -215,4 +248,24 @@ const createStyles = (colors: any) =>
     successIcon: { marginBottom: spacing.sm },
     successTitle: { fontSize: fontSize.xl, fontWeight: '800', color: colors.text },
     successText: { fontSize: fontSize.md, color: colors.textMuted, textAlign: 'center' },
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: colors.overlay,
+      alignItems: 'center',
+      justifyContent: 'center',
+      padding: spacing.lg,
+    },
+    modalCard: {
+      width: '100%',
+      maxWidth: 400,
+      backgroundColor: colors.surface,
+      borderRadius: radius.lg,
+      padding: spacing.lg,
+      gap: spacing.md,
+    },
+    modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    modalTitle: { fontSize: fontSize.lg, fontWeight: '800', color: colors.text },
+    modalClose: { padding: 4 },
+    modalText: { fontSize: fontSize.sm, color: colors.textMuted, lineHeight: 20 },
+    modalActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' },
   });
