@@ -198,6 +198,9 @@ export default function LoginScreen() {
             secureTextEntry
             autoComplete="current-password"
           />
+          <Link href="/forgot-password" style={styles.forgotLink}>
+            ¿Olvidaste tu contraseña?
+          </Link>
           <Button title="Ingresar" onPress={handleLogin} loading={cargando} icon="log-in-outline" />
         </View>
 
@@ -289,4 +292,5 @@ const createStyles = (colors: any) => StyleSheet.create({
   },
   footer: { textAlign: 'center', color: colors.textMuted, fontSize: fontSize.sm },
   link: { color: colors.primaryDark, fontWeight: '700' },
+  forgotLink: { color: colors.primaryDark, fontWeight: '600', fontSize: fontSize.xs, textAlign: 'right' },
 });

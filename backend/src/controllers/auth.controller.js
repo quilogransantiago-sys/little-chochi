@@ -1,4 +1,5 @@
 import bcrypt from 'bcryptjs';
+import crypto from 'node:crypto';
 import { pool } from '../database.js';
 import { config } from '../config.js';
 import { httpError } from '../middleware/errors.js';
@@ -170,6 +171,66 @@ export async function logout(req, res, next) {
 
 export async function me(req, res) {
   res.json({ ok: true, usuario: toPublicUser(req.usuario) });
+}
+
+/* ------------------------------------------------------------------ */
+/* Recuperación de contraseña                                           */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Genera un token de recuperación. En producción se enviaría por email;
+ * para la demo devolvemos el token en la respuesta para poder probarlo.
+ */
+export async function forgotPassword(req, res, next) {
+  try {
+    const { email } = req.body;
+    const [rows] = await pool.query('SELECT id FROM usuarios WHERE email = ?', [
+      email.toLowerCase(),
+    ]);
+
+    if (rows.length === 0) {
+      // No revelamos si el email existe.
+      return res.json({
+        ok: true,
+        mensaje: 'Si el email existe, te enviamos un enlace para restablecer tu contraseña.',
+      });
+    }
+
+    const token = crypto.randomBytes(32).toString('hex');
+    const expira = new Date(Date.now() + 60 * 60 * 1000); // 1 hora
+    await pool.query(
+      'UPDATE usuarios SET reset_token = ?, reset_expira = ? WHERE id = ?',
+      [token, expira, rows[0].id],
+    );
+
+    res.json({ ok: true, mensaje: 'Enlace de recuperación generado', token });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function resetPassword(req, res, next) {
+  try {
+    const { token, password } = req.body;
+
+    const [rows] = await pool.query(
+      'SELECT id FROM usuarios WHERE reset_token = ? AND reset_expira > NOW()',
+      [token],
+    );
+    if (rows.length === 0) {
+      throw httpError(400, 'El enlace es inválido o ya expiró');
+    }
+
+    const passwordHash = await bcrypt.hash(password, 10);
+    await pool.query(
+      'UPDATE usuarios SET password_hash = ?, reset_token = NULL, reset_expira = NULL WHERE id = ?',
+      [passwordHash, rows[0].id],
+    );
+
+    res.json({ ok: true, mensaje: 'Contraseña actualizada. Ya podés iniciar sesión.' });
+  } catch (error) {
+    next(error);
+  }
 }
 
 /* ------------------------------------------------------------------ */

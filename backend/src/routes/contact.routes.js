@@ -9,14 +9,16 @@ import {
   listMyMessages,
   updateMessageEstado,
   respondMessage,
+  replyMessage,
 } from '../controllers/contact.controller.js';
-import { contactSchema, respondSchema } from '../utilidades/validators.js';
+import { contactSchema, respondSchema, replySchema } from '../utilidades/validators.js';
 
 const router = Router();
 
 // Usuario logueado: envía consulta (queda asociada a su cuenta) y ve las propias.
 router.post('/', requireAuth, validate(contactSchema), asyncHandler(createMessage));
 router.get('/mine', requireAuth, asyncHandler(listMyMessages));
+router.post('/:id/reply', requireAuth, validate(replySchema), asyncHandler(replyMessage));
 
 // Admin/editor
 router.get('/', requireAuth, requireRole('admin', 'editor'), asyncHandler(listMessages));

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, Text, View, Pressable, StyleSheet } from 'react-native';
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -43,7 +43,16 @@ export default function ProductoDetalleScreen() {
 
   const { colors } = useTheme();
   const { add } = useCart();
+  const [cantidad, setCantidad] = useState(1);
+  const [agregado, setAgregado] = useState(false);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const styles = useMemo(() => createStyles(colors), [colors]);
+
+  function notificarAgregado() {
+    setAgregado(true);
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setAgregado(false), 2500);
+  }
 
   if (cargando) {
     return (
@@ -66,12 +75,13 @@ export default function ProductoDetalleScreen() {
 
   function agregarAlCarrito() {
     if (!producto) return;
-    add(producto, 1);
+    add(producto, cantidad);
+    notificarAgregado();
   }
 
   function comprarAhora() {
     if (!producto) return;
-    add(producto, 1);
+    add(producto, cantidad);
     router.push('/carrito');
   }
 
@@ -112,6 +122,29 @@ export default function ProductoDetalleScreen() {
               <Text style={styles.description}>{producto.descripcion}</Text>
             ) : null}
 
+            <View style={styles.qtyBox}>
+              <Text style={styles.qtyLabel}>Cantidad</Text>
+              <View style={styles.qtyControls}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Restar uno"
+                  onPress={() => setCantidad((c) => Math.max(1, c - 1))}
+                  style={styles.qtyBtn}
+                >
+                  <Ionicons name="remove" size={18} color={colors.text} />
+                </Pressable>
+                <Text style={styles.qtyValue}>{cantidad}</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Sumar uno"
+                  onPress={() => setCantidad((c) => Math.min(producto.stock, c + 1))}
+                  style={styles.qtyBtn}
+                >
+                  <Ionicons name="add" size={18} color={colors.text} />
+                </Pressable>
+              </View>
+            </View>
+
             <View style={styles.actions}>
               <Button
                 title="Agregar al carrito"
@@ -127,6 +160,13 @@ export default function ProductoDetalleScreen() {
                 onPress={comprarAhora}
               />
             </View>
+
+            {agregado ? (
+              <View style={styles.toast}>
+                <Ionicons name="checkmark-circle" size={18} color={colors.success} />
+                <Text style={styles.toastText}>Agregado al carrito</Text>
+              </View>
+            ) : null}
 
             <View style={styles.contactBox}>
               <Text style={styles.contactText}>
@@ -230,6 +270,36 @@ const createStyles = (colors: any) => StyleSheet.create({
     fontSize: fontSize.sm,
     color: colors.textMuted,
   },
+  qtyBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    marginTop: spacing.xs,
+  },
+  qtyLabel: { fontSize: fontSize.sm, fontWeight: '700', color: colors.text },
+  qtyControls: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  qtyBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.background,
+  },
+  qtyValue: { fontSize: fontSize.lg, fontWeight: '800', color: colors.text, minWidth: 28, textAlign: 'center' },
+  toast: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.successSoft,
+    borderRadius: radius.md,
+    paddingVertical: 10,
+    paddingHorizontal: spacing.md,
+  },
+  toastText: { color: colors.success, fontWeight: '700', fontSize: fontSize.sm },
   actions: {
     flexDirection: 'row',
     flexWrap: 'wrap',

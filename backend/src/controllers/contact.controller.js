@@ -43,7 +43,8 @@ export async function listMessages(req, res, next) {
     const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
 
     const [rows] = await pool.query(
-      `SELECT m.id, m.nombre, m.email, m.asunto, m.mensaje, m.respuesta, m.estado, m.creado_en,
+      `SELECT m.id, m.nombre, m.email, m.asunto, m.mensaje, m.respuesta, m.respuesta_usuario,
+              m.estado, m.creado_en,
               m.producto_id, p.nombre AS producto,
               m.usuario_id, u.nombre AS usuario, u.email AS usuario_email
          FROM mensajes_contacto m
@@ -62,7 +63,7 @@ export async function listMessages(req, res, next) {
 export async function listMyMessages(req, res, next) {
   try {
     const [rows] = await pool.query(
-      `SELECT m.id, m.asunto, m.mensaje, m.respuesta, m.estado, m.creado_en,
+      `SELECT m.id, m.asunto, m.mensaje, m.respuesta, m.respuesta_usuario, m.estado, m.creado_en,
               m.producto_id, p.nombre AS producto
          FROM mensajes_contacto m
          LEFT JOIN productos p ON p.id = m.producto_id
@@ -109,6 +110,34 @@ export async function respondMessage(req, res, next) {
     }
 
     res.json({ ok: true, mensaje: 'Respuesta enviada' });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * El usuario responde/seguimiento a una consulta existente.
+ * Deja el estado en "nueva" para que el admin la vea pendiente de respuesta.
+ */
+export async function replyMessage(req, res, next) {
+  try {
+    const { mensaje } = req.body;
+
+    const [rows] = await pool.query(
+      'SELECT usuario_id FROM mensajes_contacto WHERE id = ?',
+      [req.params.id],
+    );
+    if (!rows.length) throw httpError(404, 'Consulta no encontrada');
+    if (rows[0].usuario_id !== req.usuario.id) {
+      throw httpError(403, 'No podés responder esta consulta');
+    }
+
+    await pool.query(
+      "UPDATE mensajes_contacto SET respuesta_usuario = ?, estado = 'nueva' WHERE id = ?",
+      [mensaje, req.params.id],
+    );
+
+    res.json({ ok: true, mensaje: 'Tu mensaje fue enviado' });
   } catch (error) {
     next(error);
   }

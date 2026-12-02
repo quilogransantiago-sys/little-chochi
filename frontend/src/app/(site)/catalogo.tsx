@@ -101,7 +101,7 @@ export default function CatalogoScreen() {
           <TextInput
             value={buscar}
             onChangeText={setBuscar}
-            placeholder="Buscar por nombre…"
+            placeholder="Buscar por nombre o categoría…"
             placeholderTextColor={colors.textMuted}
             style={styles.searchInput}
           />

@@ -33,8 +33,8 @@ export async function listProducts(req, res, next) {
     const params = [];
 
     if (buscar) {
-      where.push('p.nombre LIKE ?');
-      params.push(`%${buscar}%`);
+      where.push('(p.nombre LIKE ? OR c.nombre LIKE ? OR p.descripcion LIKE ?)');
+      params.push(`%${buscar}%`, `%${buscar}%`, `%${buscar}%`);
     }
     if (categoria) {
       where.push('c.slug = ?');

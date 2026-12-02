@@ -63,7 +63,12 @@ export default function CarritoScreen() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.container}>
       <View style={styles.inner}>
-        <Text style={styles.title}>Mi carrito</Text>
+        <View style={styles.header}>
+          <Text style={styles.title}>Mi carrito</Text>
+          <Link href="/catalogo" asChild>
+            <Button title="Seguir comprando" variant="ghost" icon="arrow-back" />
+          </Link>
+        </View>
 
         {error ? <ErrorBanner mensaje={error} /> : null}
 
@@ -131,6 +136,12 @@ export default function CarritoScreen() {
                 loading={confirmando}
                 onPress={confirmarCompra}
               />
+              <Button
+                title="Vaciar carrito"
+                variant="danger"
+                icon="trash-outline"
+                onPress={clear}
+              />
               {!usuario ? (
                 <Text style={styles.loginHint}>
                   Vas a necesitar iniciar sesión para confirmar la compra.
@@ -157,6 +168,7 @@ const createStyles = (colors: any) =>
       gap: spacing.lg,
     },
     title: { fontSize: fontSize.xxl, fontWeight: '800', color: colors.text },
+    header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.sm },
     list: { gap: spacing.sm },
     item: {
       flexDirection: 'row',

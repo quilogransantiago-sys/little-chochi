@@ -26,7 +26,7 @@ export default function AdminConsultas() {
 
   useEffect(() => {
     let active = true;
-    (async () => {
+    async function cargar() {
       try {
         const res = await contactApi.list(filtro === 'todas' ? undefined : filtro);
         if (active) {
@@ -38,9 +38,13 @@ export default function AdminConsultas() {
       } finally {
         if (active) setCargando(false);
       }
-    })();
+    }
+    cargar();
+    // Auto-refresh: las consultas nuevas aparecen sin recargar la página.
+    const timer = setInterval(cargar, 8000);
     return () => {
       active = false;
+      clearInterval(timer);
     };
   }, [filtro]);
 

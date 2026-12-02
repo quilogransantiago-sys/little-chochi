@@ -28,4 +28,8 @@ export const contactApi = {
   respond(id: number, respuesta: string) {
     return api.patch<{ ok: boolean; mensaje: string }>(`/contact/${id}/respuesta`, { respuesta });
   },
+
+  reply(id: number, mensaje: string) {
+    return api.post<{ ok: boolean; mensaje: string }>(`/contact/${id}/reply`, { mensaje });
+  },
 };

@@ -23,7 +23,7 @@ export default function CuentaScreen() {
 
   useEffect(() => {
     let active = true;
-    (async () => {
+    async function cargar() {
       try {
         const res = await contactApi.listMine();
         if (active) setConsultas(res.data);
@@ -32,9 +32,13 @@ export default function CuentaScreen() {
       } finally {
         if (active) setCargandoConsultas(false);
       }
-    })();
+    }
+    cargar();
+    // Auto-refresh: las respuestas nuevas aparecen sin recargar.
+    const timer = setInterval(cargar, 8000);
     return () => {
       active = false;
+      clearInterval(timer);
     };
   }, []);
 

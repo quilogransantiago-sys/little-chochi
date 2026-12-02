@@ -44,7 +44,7 @@ export default function AdminPedidos() {
 
   useEffect(() => {
     let active = true;
-    (async () => {
+    async function cargar() {
       try {
         const res = await ordersApi.list();
         if (active) {
@@ -56,9 +56,13 @@ export default function AdminPedidos() {
       } finally {
         if (active) setCargando(false);
       }
-    })();
+    }
+    cargar();
+    // Auto-refresh: los pedidos nuevos aparecen sin recargar la página.
+    const timer = setInterval(cargar, 8000);
     return () => {
       active = false;
+      clearInterval(timer);
     };
   }, []);
 

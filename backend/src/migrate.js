@@ -53,6 +53,26 @@ async function migrate() {
     );
     console.log('✔ mensajes_contacto.respuesta agregado');
   }
+  if (!(await columnExists('mensajes_contacto', 'respuesta_usuario'))) {
+    await pool.query(
+      'ALTER TABLE mensajes_contacto ADD COLUMN respuesta_usuario TEXT NULL AFTER respuesta',
+    );
+    console.log('✔ mensajes_contacto.respuesta_usuario agregado');
+  }
+
+  // 2b) usuarios: tokens de recuperación de contraseña
+  if (!(await columnExists('usuarios', 'reset_token'))) {
+    await pool.query(
+      'ALTER TABLE usuarios ADD COLUMN reset_token VARCHAR(120) NULL AFTER password_hash',
+    );
+    console.log('✔ usuarios.reset_token agregado');
+  }
+  if (!(await columnExists('usuarios', 'reset_expira'))) {
+    await pool.query(
+      'ALTER TABLE usuarios ADD COLUMN reset_expira DATETIME NULL AFTER reset_token',
+    );
+    console.log('✔ usuarios.reset_expira agregado');
+  }
 
   // 3) Tablas de pedidos
   await pool.query(`

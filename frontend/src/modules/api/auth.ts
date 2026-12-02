@@ -29,4 +29,20 @@ export const authApi = {
   social(token: string) {
     return api.post<AuthResponse>('/auth/social', { proveedor: 'google', token }, false);
   },
+
+  forgotPassword(email: string) {
+    return api.post<{ ok: boolean; mensaje: string; token?: string }>(
+      '/auth/forgot-password',
+      { email },
+      false,
+    );
+  },
+
+  resetPassword(token: string, password: string, confirmPassword: string) {
+    return api.post<{ ok: boolean; mensaje: string }>(
+      '/auth/reset-password',
+      { token, password, confirmPassword },
+      false,
+    );
+  },
 };

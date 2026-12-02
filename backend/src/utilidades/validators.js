@@ -59,6 +59,21 @@ export const refreshSchema = z.object({
   refreshToken: z.string({ required_error: 'El refresh token es obligatorio' }),
 });
 
+export const forgotPasswordSchema = z.object({
+  email,
+});
+
+export const resetPasswordSchema = z
+  .object({
+    token: z.string({ required_error: 'El token es obligatorio' }).min(10, 'Token inválido'),
+    password: passwordSchema,
+    confirmPassword: z.string(),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: 'Las contraseñas no coinciden',
+    path: ['confirmPassword'],
+  });
+
 const precio = z.coerce
   .number({ invalid_type_error: 'El precio debe ser un número' })
   .positive('El precio debe ser mayor que 0')
@@ -123,6 +138,14 @@ export const respondSchema = z.object({
     .trim()
     .min(2, 'La respuesta debe tener al menos 2 caracteres')
     .max(2000, 'La respuesta es demasiado larga'),
+});
+
+export const replySchema = z.object({
+  mensaje: z
+    .string({ required_error: 'El mensaje es obligatorio' })
+    .trim()
+    .min(2, 'El mensaje debe tener al menos 2 caracteres')
+    .max(2000, 'El mensaje es demasiado largo'),
 });
 
 export const orderSchema = z.object({
