@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ScrollView, Text, View, Pressable, StyleSheet, Platform, KeyboardAvoidingView } from 'react-native';
+import { ScrollView, Text, View, Pressable, StyleSheet, Platform, KeyboardAvoidingView, Modal } from 'react-native';
 import { Link, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import * as AuthSession from 'expo-auth-session';
@@ -12,7 +12,9 @@ import { spacing, fontSize, radius } from '@/styles/theme';
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
 
-const GOOGLE_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID;
+const GOOGLE_CLIENT_ID =
+  process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID ||
+  '250339489687-t33a161ksqmr58h9303h0ue234mn802n.apps.googleusercontent.com';
 
 const googleDiscovery = {
   authorizationEndpoint: 'https://accounts.google.com/o/oauth2/v2/auth',
@@ -20,13 +22,14 @@ const googleDiscovery = {
 
 export default function LoginScreen() {
   const router = useRouter();
-  const { login, socialLogin, cuentas, cambiarCuenta } = useAuth();
+  const { login, socialLogin, cuentas, cambiarCuenta, removeCuenta } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [cargando, setCargando] = useState(false);
   const [cargandoGoogle, setCargandoGoogle] = useState(false);
+  const [confirmarEliminar, setConfirmarEliminar] = useState<string | null>(null);
 
   // Google en web: expo-auth-session (flujo implícito → access_token)
   const [, googleResponse, googlePromptAsync] = AuthSession.useAuthRequest(
@@ -151,23 +154,32 @@ export default function LoginScreen() {
           <View style={styles.accountsBox}>
             <Text style={styles.accountsLabel}>Continuar como</Text>
             {cuentas.map((c) => (
-              <Pressable
-                key={c.email}
-                accessibilityRole="button"
-                onPress={() => handleCambiar(c.email)}
-                style={styles.accountRow}
-              >
-                <Ionicons name="person-circle-outline" size={26} color={colors.primary} />
-                <View style={styles.accountInfo}>
-                  <Text style={styles.accountName} numberOfLines={1}>
-                    {c.nombre}
-                  </Text>
-                  <Text style={styles.accountEmail} numberOfLines={1}>
-                    {c.email}
-                  </Text>
-                </View>
-                <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-              </Pressable>
+              <View key={c.email} style={styles.accountRow}>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => handleCambiar(c.email)}
+                  style={styles.accountRowMain}
+                >
+                  <Ionicons name="person-circle-outline" size={26} color={colors.primary} />
+                  <View style={styles.accountInfo}>
+                    <Text style={styles.accountName} numberOfLines={1}>
+                      {c.nombre}
+                    </Text>
+                    <Text style={styles.accountEmail} numberOfLines={1}>
+                      {c.email}
+                    </Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Eliminar cuenta ${c.email}`}
+                  onPress={() => setConfirmarEliminar(c.email)}
+                  style={styles.accountDeleteBtn}
+                >
+                  <Ionicons name="trash-outline" size={18} color={colors.danger} />
+                </Pressable>
+              </View>
             ))}
           </View>
         ) : null}
@@ -230,6 +242,40 @@ export default function LoginScreen() {
         </Text>
       </View>
       </ScrollView>
+
+      <Modal visible={confirmarEliminar !== null} transparent animationType="fade" onRequestClose={() => setConfirmarEliminar(null)}>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>¿Eliminar cuenta?</Text>
+              <Pressable
+                onPress={() => setConfirmarEliminar(null)}
+                accessibilityRole="button"
+                accessibilityLabel="Cerrar"
+                style={styles.modalClose}
+              >
+                <Ionicons name="close" size={24} color={colors.textMuted} />
+              </Pressable>
+            </View>
+            <Text style={styles.modalText}>
+              Se va a quitar esta cuenta de la lista de cuentas guardadas en este dispositivo. No se
+              cierra tu sesión actual.
+            </Text>
+            <View style={styles.modalActions}>
+              <Button
+                title="Eliminar"
+                variant="danger"
+                icon="trash-outline"
+                onPress={async () => {
+                  if (confirmarEliminar) await removeCuenta(confirmarEliminar);
+                  setConfirmarEliminar(null);
+                }}
+              />
+              <Button title="Cancelar" variant="ghost" onPress={() => setConfirmarEliminar(null)} />
+            </View>
+          </View>
+        </View>
+      </Modal>
     </KeyboardAvoidingView>
   );
 }
@@ -266,6 +312,28 @@ const createStyles = (colors: any) => StyleSheet.create({
   accountInfo: { flex: 1, gap: 2 },
   accountName: { fontSize: fontSize.sm, fontWeight: '700', color: colors.text },
   accountEmail: { fontSize: fontSize.xs, color: colors.textMuted },
+  accountRowMain: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flex: 1 },
+  accountDeleteBtn: { padding: 6 },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: colors.overlay,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing.lg,
+  },
+  modalCard: {
+    width: '100%',
+    maxWidth: 400,
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    padding: spacing.lg,
+    gap: spacing.md,
+  },
+  modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  modalTitle: { fontSize: fontSize.lg, fontWeight: '800', color: colors.text },
+  modalClose: { padding: 4 },
+  modalText: { fontSize: fontSize.sm, color: colors.textMuted, lineHeight: 20 },
+  modalActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' },
   form: { gap: spacing.md },
   infoBanner: {
     flexDirection: 'row',
