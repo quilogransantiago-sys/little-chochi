@@ -8,13 +8,14 @@ import {
   type ReactNode,
 } from 'react';
 import { authApi } from '@/modules/api/auth';
-import { setAccessToken } from '@/modules/api/client';
+import { setAccessToken, ApiError } from '@/modules/api/client';
 import { storage, storageKeys } from '@/modules/storage';
-import type { Usuario } from '@/modules/types';
+import type { Usuario, Rol } from '@/modules/types';
 
 export interface Cuenta {
   nombre: string;
   email: string;
+  rol: Rol;
   accessToken: string;
   refreshToken: string;
 }
@@ -90,6 +91,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await upsertCuenta({
         nombre: data.usuario.nombre,
         email: data.usuario.email,
+        rol: data.usuario.rol,
         accessToken: data.accessToken,
         refreshToken: data.refreshToken,
       });
@@ -129,8 +131,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               setCuentaActual(res.usuario.email);
               await storage.setItem(storageKeys.USER_KEY, JSON.stringify(res.usuario));
             }
-          } catch {
-            if (active) await clearSession();
+          } catch (e) {
+            // Solo limpiamos la sesión si el token es realmente inválido/vencido (401).
+            // En errores de red transitorios mantenemos la sesión guardada para no
+            // desloguear al usuario sin motivo.
+            if (active && e instanceof ApiError && e.status === 401) {
+              await clearSession();
+            }
           }
         }
       } finally {
@@ -181,10 +188,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const res = await authApi.me();
       setUsuario(res.usuario);
       await storage.setItem(storageKeys.USER_KEY, JSON.stringify(res.usuario));
-    } catch {
-      setUsuario({ id: 0, nombre: cuenta.nombre, email: cuenta.email, rol: 'cliente' });
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) {
+        await clearSession();
+      } else {
+        // error de red transitorio: mantenemos la info de la cuenta sin perder el rol
+        setUsuario({ id: 0, nombre: cuenta.nombre, email: cuenta.email, rol: cuenta.rol });
+      }
     }
-  }, [loadCuentas]);
+  }, [loadCuentas, clearSession]);
 
   const logout = useCallback(async () => {
     const refreshToken = await storage.getItem(storageKeys.REFRESH_KEY);

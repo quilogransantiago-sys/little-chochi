@@ -64,6 +64,9 @@
         "projectId": "0319ff55-4c70-4e77-91ad-1276bc371547"
       }
     },
-    "owner": "quilogran2008"
+    "owner": "quilogran2008",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    }
   }
 }
