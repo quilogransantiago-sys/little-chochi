@@ -27,7 +27,7 @@ const devHost = getDevHost();
 
 export const API_URL =
   process.env.EXPO_PUBLIC_API_URL ||
-  (devHost ? `http://${devHost}:4000/api` : 'http://localhost:4000/api');
+  (devHost ? `http://${devHost}:4000/api` : 'https://little-chochi.alwaysdata.net/api');
 
 export const API_ORIGIN = API_URL.replace(/\/api\/?$/, '');
 
