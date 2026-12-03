@@ -35,6 +35,7 @@ interface AuthContextValue {
   socialLogin: (token: string) => Promise<void>;
   logout: () => Promise<void>;
   cambiarCuenta: (email: string) => Promise<void>;
+  removeCuenta: (email: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -214,6 +215,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [clearSession, cuentaActual, loadCuentas, saveCuentas]);
 
+  const removeCuenta = useCallback(
+    async (email: string) => {
+      setCuentas((prev) => {
+        const next = prev.filter((c) => c.email !== email);
+        saveCuentas(next);
+        return next;
+      });
+    },
+    [saveCuentas],
+  );
+
   const value = useMemo(
     () => ({
       usuario,
@@ -225,8 +237,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       socialLogin,
       logout,
       cambiarCuenta,
+      removeCuenta,
     }),
-    [usuario, initializing, cuentas, cuentaActual, login, register, socialLogin, logout, cambiarCuenta],
+    [usuario, initializing, cuentas, cuentaActual, login, register, socialLogin, logout, cambiarCuenta, removeCuenta],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Pressable, Text, View, StyleSheet, useWindowDimensions, Modal } from 'react-native';
+import { Pressable, Text, View, StyleSheet, useWindowDimensions, Modal, ScrollView } from 'react-native';
 import { Link, usePathname, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -22,7 +22,7 @@ function isActive(pathname: string, href: string) {
 }
 
 export function Navbar() {
-  const { usuario, logout, cuentas, cuentaActual, cambiarCuenta } = useAuth();
+  const { usuario, logout, cuentas, cuentaActual, cambiarCuenta, removeCuenta } = useAuth();
   const { colors, mode, toggle } = useTheme();
   const { totalCantidad } = useCart();
   const pathname = usePathname();
@@ -31,6 +31,7 @@ export function Navbar() {
   const insets = useSafeAreaInsets();
   const [open, setOpen] = useState(false);
   const [showAccountModal, setShowAccountModal] = useState(false);
+  const [confirmarEliminar, setConfirmarEliminar] = useState<string | null>(null);
   const isMobile = width < 860;
   const styles = useMemo(() => createStyles(colors), [colors]);
 
@@ -195,32 +196,44 @@ export function Navbar() {
               </Pressable>
             </View>
 
-            <View style={styles.accountsList}>
+            <ScrollView style={styles.accountsList} contentContainerStyle={styles.accountsListContent} showsVerticalScrollIndicator>
               {cuentas.map((c) => (
-                <Pressable
+                <View
                   key={c.email}
-                  accessibilityRole="button"
-                  onPress={() => {
-                    cambiarCuenta(c.email);
-                    setShowAccountModal(false);
-                  }}
                   style={[styles.accountRow, c.email === cuentaActual && styles.accountRowActive]}
                 >
-                  <Ionicons name="person-circle-outline" size={28} color={colors.primary} />
-                  <View style={styles.accountRowInfo}>
-                    <Text style={styles.accountRowName} numberOfLines={1}>
-                      {c.nombre}
-                    </Text>
-                    <Text style={styles.accountRowEmail} numberOfLines={1}>
-                      {c.email}
-                    </Text>
-                  </View>
-                  {c.email === cuentaActual ? (
-                    <Ionicons name="checkmark-circle" size={22} color={colors.primary} />
-                  ) : null}
-                </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => {
+                      cambiarCuenta(c.email);
+                      setShowAccountModal(false);
+                    }}
+                    style={styles.accountRowMain}
+                  >
+                    <Ionicons name="person-circle-outline" size={28} color={colors.primary} />
+                    <View style={styles.accountRowInfo}>
+                      <Text style={styles.accountRowName} numberOfLines={1}>
+                        {c.nombre}
+                      </Text>
+                      <Text style={styles.accountRowEmail} numberOfLines={1}>
+                        {c.email}
+                      </Text>
+                    </View>
+                    {c.email === cuentaActual ? (
+                      <Ionicons name="checkmark-circle" size={22} color={colors.primary} />
+                    ) : null}
+                  </Pressable>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Eliminar cuenta ${c.email}`}
+                    onPress={() => setConfirmarEliminar(c.email)}
+                    style={styles.accountDeleteBtn}
+                  >
+                    <Ionicons name="trash-outline" size={18} color={colors.danger} />
+                  </Pressable>
+                </View>
               ))}
-            </View>
+            </ScrollView>
 
             <Button
               title="Agregar cuenta"
@@ -240,6 +253,41 @@ export function Navbar() {
                 await logout();
               }}
             />
+          </View>
+        </View>
+      </Modal>
+
+      {/* Confirmación para eliminar una cuenta de la lista */}
+      <Modal visible={confirmarEliminar !== null} transparent animationType="fade" onRequestClose={() => setConfirmarEliminar(null)}>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>¿Eliminar cuenta?</Text>
+              <Pressable
+                onPress={() => setConfirmarEliminar(null)}
+                accessibilityRole="button"
+                accessibilityLabel="Cerrar"
+                style={styles.modalClose}
+              >
+                <Ionicons name="close" size={24} color={colors.textMuted} />
+              </Pressable>
+            </View>
+            <Text style={styles.modalText}>
+              Se va a quitar esta cuenta de la lista de cuentas guardadas en este dispositivo. No se
+              cierra tu sesión actual.
+            </Text>
+            <View style={styles.modalActions}>
+              <Button
+                title="Eliminar"
+                variant="danger"
+                icon="trash-outline"
+                onPress={async () => {
+                  if (confirmarEliminar) await removeCuenta(confirmarEliminar);
+                  setConfirmarEliminar(null);
+                }}
+              />
+              <Button title="Cancelar" variant="ghost" onPress={() => setConfirmarEliminar(null)} />
+            </View>
           </View>
         </View>
       </Modal>
@@ -452,11 +500,14 @@ const createStyles = (colors: typeof lightColors) =>
     modalHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     modalTitle: { fontSize: fontSize.lg, fontWeight: '800', color: colors.text },
     modalClose: { padding: 4 },
-    accountsList: { gap: spacing.xs, maxHeight: 320 },
+    modalText: { fontSize: fontSize.sm, color: colors.textMuted, lineHeight: 20 },
+    modalActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexWrap: 'wrap' },
+    accountsList: { maxHeight: 320 },
+    accountsListContent: { gap: spacing.xs },
     accountRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: spacing.md,
+      gap: spacing.sm,
       padding: spacing.sm,
       borderRadius: radius.md,
       borderWidth: 1,
@@ -466,6 +517,8 @@ const createStyles = (colors: typeof lightColors) =>
       backgroundColor: colors.primarySoft,
       borderColor: colors.primary,
     },
+    accountRowMain: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, flex: 1 },
+    accountDeleteBtn: { padding: 6 },
     accountRowInfo: { flex: 1, gap: 2 },
     accountRowName: { fontSize: fontSize.sm, fontWeight: '700', color: colors.text },
     accountRowEmail: { fontSize: fontSize.xs, color: colors.textMuted },
