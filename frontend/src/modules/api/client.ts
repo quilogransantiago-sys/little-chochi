@@ -23,7 +23,9 @@ function getDevHost(): string | null {
   return null;
 }
 
-const devHost = getDevHost();
+// Solo derivamos la IP del dev server en modo desarrollo (Expo Go / dev client).
+// En producción (APK) siempre usamos la URL de la nube.
+const devHost = process.env.NODE_ENV === 'development' ? getDevHost() : null;
 
 export const API_URL =
   process.env.EXPO_PUBLIC_API_URL ||
