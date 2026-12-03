@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
-import { Stack, Redirect, Link, usePathname } from 'expo-router';
+import { Stack, Redirect, Link, usePathname, useRouter } from 'expo-router';
 import { View, Text, Pressable, StyleSheet, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Logo } from '@/components/Logo';
 import { FullScreenLoading } from '@/components/ui/Feedback';
@@ -11,10 +12,24 @@ import { useTheme } from '@/context/ThemeContext';
 export default function AdminLayout() {
   const { usuario, initializing, logout } = useAuth();
   const pathname = usePathname();
+  const router = useRouter();
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const compact = width < 640;
   const styles = useMemo(() => createStyles(colors), [colors]);
+
+  function volver() {
+    try {
+      if (router.canGoBack()) {
+        router.back();
+        return;
+      }
+    } catch {
+      // sin historial, vamos a la tienda
+    }
+    router.replace('/');
+  }
 
   if (initializing) return <FullScreenLoading />;
   if (!usuario) return <Redirect href="/login" />;
@@ -32,14 +47,25 @@ export default function AdminLayout() {
 
   return (
     <View style={styles.root}>
-      <View style={styles.topbar}>
+      <View style={[styles.topbar, { paddingTop: insets.top }]}>
         <View style={styles.topbarInner}>
-          <Link href="/" asChild>
-            <Pressable style={styles.brand}>
-              <Logo size={34} />
-              {!compact ? <Text style={styles.brandText}>Little Chochi · Panel</Text> : null}
+          <View style={styles.brandWrap}>
+            <Pressable
+              onPress={volver}
+              style={styles.backBtn}
+              accessibilityRole="button"
+              accessibilityLabel="Volver"
+            >
+              <Ionicons name="arrow-back" size={20} color={colors.text} />
+              {!compact ? <Text style={styles.backText}>Volver</Text> : null}
             </Pressable>
-          </Link>
+            <Link href="/" asChild>
+              <Pressable style={styles.brand}>
+                <Logo size={34} />
+                {!compact ? <Text style={styles.brandText}>Little Chochi · Panel</Text> : null}
+              </Pressable>
+            </Link>
+          </View>
           <View style={styles.topActions}>
             <Link href="/" asChild>
               <Pressable style={styles.storeLink} accessibilityLabel="Ver tienda">
@@ -99,6 +125,9 @@ const createStyles = (colors: any) => StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
   },
+  brandWrap: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  backBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, padding: 6 },
+  backText: { color: colors.text, fontWeight: '600', fontSize: fontSize.sm },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   brandText: { fontSize: fontSize.md, fontWeight: '800', color: colors.text },
   topActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
